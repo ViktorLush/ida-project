@@ -1,0 +1,21 @@
+# Shared experiment settings. Change values here, not in notebooks.
+random_seed: 42
+
+paths:
+  quantified: data/raw/Quantified.csv
+  original: data/raw/Original.csv
+  description: data/raw/DBDescription.pdf
+
+# Instructor yearly definition. Do not use the Fehrman CL0–CL1 vs CL2–CL6 split.
+target:
+  definition: yearly
+  nonuser_levels: [CL0, CL1, CL2]
+  user_levels: [CL3, CL4, CL5, CL6]
+  # Not selected. Cannabis and nicotine are candidates only.
+  candidates: [Cannabis, Nicotine]
+  selected: []
+
+# Collection notes already dropped 166 inattentive cases, including nine Semeron
+# endorsers. Eight Semeron reports remain. Exclusion is undecided.
+semeron:
+  exclude_any_use: null
