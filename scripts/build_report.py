@@ -340,4 +340,9 @@ def build_report():
     doc.build(story,onFirstPage=footer,onLaterPages=footer)
     return out
 
-if __name__ == '__main__': print(build_report())
+if __name__ == '__main__':
+    if (PROJECT_ROOT/'outputs/tables/extensions/experiment_verification.json').exists():
+        from src.extension_reporting import build_extension_report
+        print(build_extension_report())
+    else:
+        print(build_report())

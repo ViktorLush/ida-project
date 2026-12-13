@@ -4,7 +4,7 @@ Team project for Introduction to Data Analysis. The fixed task is binary classif
 
 A participant who used that substance during the last year is a **user**. Every other participant is a **non-user**. The coding is User = CL3–CL6 and Non-user = CL0–CL2. The full definition, and the grading checklist for the report and the presentation, are in `AGENTS.md`.
 
-The selected substance is **Cannabis**, chosen after Stage 3 EDA for its nearly balanced yearly classes (999 Users and 886 Non-users) and interpretable demographic/personality associations. The decision is recorded in `reports/stage_03_eda.md`. Semeron is a fictitious control drug and is not a prediction target.
+The original target is **Cannabis**, chosen after Stage 3 EDA (999 Users and 886 Non-users). The verified extension also investigates **Nicotine** (1,060 / 825) and **Legalh** (564 / 1,321), second and third closest to a 50/50 yearly split. Each has a separate binary label under the same yearly definition. Semeron is a fictitious control and never a target. Original decisions/results remain preserved; new settings are in `configs/extensions.yaml`.
 
 ## Repository layout
 
@@ -19,7 +19,7 @@ src/preprocessing.py      Locked yearly label, cohort and fold-fitted encoding
 src/config.py             Experiment settings
 scripts/download_data.py  Retrieve Figshare files and verify checksums
 scripts/check_data.py     Schema, missingness, duplicates and class counts
-notebooks/                Executed EDA, PCA and modelling notebooks 01-04
+notebooks/                Original notebooks 01-04 and additional notebooks 05-09
 outputs/tables/           Check artefacts, including yearly_user_counts.csv
 outputs/figures/          Reproducible Matplotlib/Seaborn figures
 tests/                    Schema, target, encoding, PCA and evaluation invariants
@@ -95,7 +95,9 @@ Age and Education are ordered categories. Gender, Country and Ethnicity are nomi
 
 ## Current stage
 
-Stages 1-13 are complete, with decisions recorded in `reports/stage_01_problem.md` through `stage_12_presentation.md` and the final coverage/evidence in `reports/final_review.md`. All 20 tests pass, all four notebooks have executed in fresh kernels, and installed dependency checks pass. No remote repository or submission has been published.
+Original stages 1-13 and all nine requested additional tasks are complete. Historical stage notes are retained; the extension protocol is in `reports/extension_protocol.md`, comparative findings in `reports/additional_results.md`, and current coverage/evidence in `reports/final_review.md`. All 28 tests pass. Original notebooks 01-04 retain their successful historical execution; new notebooks 05-09 have also executed in fresh kernels. No remote repository or submission has been published.
+
+Original analysis commands, for baseline reproduction in a clean working copy before preparing the extension:
 
 ```bash
 python scripts/run_eda.py
@@ -109,11 +111,11 @@ python scripts/build_presentation.py
 python scripts/final_review.py
 ```
 
-Run these commands in order after the initial data checks. For an independent top-to-bottom notebook rerun, use `python scripts/execute_notebooks.py` after setup/data retrieval. It reruns EDA, PCA, all one-attribute/full-model experiments, diagnostics and the research refit. Then rebuild both PDFs and run the final review to update outputs. Local Jupyter kernel sockets must be allowed by the execution environment.
+Run the original commands in order after initial data checks. `python scripts/execute_notebooks.py --group original` reruns original notebooks 01-04. Use a separate clean working copy for historical reproduction: rerunning them in the preserved extended working copy would rewrite historical output files. Local Jupyter kernel sockets must be allowed. The builders automatically produce consolidated materials when verified extension evidence exists, otherwise the original materials.
 
 EDA saves descriptive tables and figures in `outputs/`. Feature preprocessing uses ordered thresholds for Age/Education, nominal one-hot indicators, and training-fold scaling of psychological scores. Every comparable classifier uses five outer / three inner shuffled stratified folds, seeds 42/43, with balanced accuracy for selection and evaluation. Split IDs, inner-search traces, predictions, package versions, hashes and fitted fold pipelines are saved locally under ignored `outputs/` paths. The original source quantification is treated as the released measurement representation; our learned preprocessing and tuning stay inside training folds.
 
-Verified results:
+Verified original Cannabis results:
 
 | Model | Mean outer balanced accuracy | Fold SD |
 | --- | ---: | ---: |
@@ -122,16 +124,47 @@ Verified results:
 | RBF SVC | 0.8090 | 0.0127 |
 | Majority baseline | 0.5000 | 0.0000 |
 
-Logistic regression is the recommended exploratory reference; the small lead does not establish superiority. Its held-out errors are 159 false users and 189 false non-users. Within-country balanced accuracy is weaker (UK 0.7204, USA 0.5840), limiting transfer claims. Excluding all eight Semeron endorsers gives 0.8153 mean balanced accuracy. The final full-cohort logistic refit selects alpha=10.0 and has no new independent test score. Country, SS and Age lead standalone comparisons; Country, Age, Oscore and SS lead held-out permutation. Interpret these as survey associations.
+Logistic regression is the original exploratory reference; the small lead does not establish superiority. Its held-out errors are 159 false users and 189 false non-users. Subgroup diagnostics from pooled out-of-fold predictions give BA 0.7204 for UK and 0.5840 for USA; these differ from the new country-only training experiments below. Excluding all eight Semeron endorsers gives 0.8153 mean balanced accuracy. The original full-cohort refit selects alpha=10.0 and has no new independent test score. Country, SS and Age lead standalone comparisons; Country, Age, Oscore and SS lead held-out permutation. Interpret these as survey associations.
 
-Descriptive PCA of 36 standardised encoded inputs gives Kaiser 15, leading Broken Stick 2, and condition-rule dimension 25. The conventions are verified against `../course-materials/slides/Lecture_4-3.pdf`, slide 36 of 74: normalised eigenvalues, condition `lambda_i >= lambda_1/10`, and Broken Stick stopping at the first fraction below expectation. The strict condition variant in `related/PS05_student.ipynb` also gives 25. No descriptive PCA is reused in classifier validation. The optional PCA classification comparison was omitted.
+Descriptive PCA of 36 standardised encoded inputs gives Kaiser 15, leading Broken Stick 2, and condition-rule dimension 25. The conventions are verified against `../course-materials/slides/Lecture_4-3.pdf`, slide 36 of 74: normalised eigenvalues, condition `lambda_i >= lambda_1/10`, and Broken Stick stopping at the first fraction below expectation. The strict condition variant in `related/PS05_student.ipynb` also gives 25. No descriptive PCA is reused in classifier validation. The original stage omitted classification with PCA; the extension now evaluates it with fold-fitted criteria.
+
+## Additional experiments
+
+After the original results exist:
+
+```bash
+python scripts/prepare_extensions.py
+python scripts/run_extensions.py
+python scripts/run_inference.py
+python scripts/check_extensions.py
+python scripts/summarize_extensions.py
+python scripts/execute_notebooks.py --group extension
+python scripts/build_report.py
+python scripts/build_presentation.py
+python scripts/final_review.py
+```
+
+`prepare_extensions.py` archives original materials and records their hashes once. `run_extensions.py` also invokes that safeguard and supports `--stage` for individual stages. It runs the documentation-level audit, multi-substance comparison, logistic feature ablations, all-family nested learning curves, logistic PCA comparisons, within/cross-country experiments, all-family Semeron sensitivity, held-out permutation and the raw-score geographic control. Completed fits are reused only when inputs, settings and fitting-code fingerprints agree. New evidence is written to `outputs/tables/extensions/`, `outputs/models/extensions/` and `outputs/figures/extensions/`; original outputs and `configs/experiment.yaml` remain unchanged.
+
+All 107 distinct nested experiments, 18 primary geographic transfers and six logistic raw-score transfer controls were executed and verified before updating conclusions. Statistical inference is separate: 36 univariate and 36 grouped multivariable attribute tests share one 72-test Holm family, with a separate 51-coefficient Holm family. Pointwise effect/OR intervals assume independent observations and do not account for unknown recruitment clusters. Sparse full-category separation is diagnosed; its ordinary inference is withheld. The grouped 18-column inferential design is explicitly different from predictive encoding.
+
+| Target | Observed leading family | Mean nested balanced accuracy | Fold SD |
+| --- | --- | ---: | ---: |
+| Cannabis | Logistic regression | 0.8157 | 0.0192 |
+| Nicotine | RBF SVC | 0.7180 | 0.0348 |
+| Legalh | Logistic regression | 0.7397 | 0.0203 |
+
+The leads are exploratory, not independently validated winners. Logistic ablation favors combined attributes over demographic-only or psychological-only inputs. Reduced four-attribute selection is refitted inside training folds. Kaiser and condition-rule PCA have observed logistic means within 0.01 of the matched scaling control; this does not establish non-inferiority. Broken Stick retains two components and costs about 0.0195 Cannabis BA versus that control. Learning curves suggest greater forest variance and possible gains from more Nicotine data, without proving sample sufficiency.
+
+Logistic UK-to-USA / USA-to-UK BA is 0.6896 / 0.5605 for Cannabis, 0.6051 / 0.5650 for Nicotine, and 0.6624 / 0.7081 for Legalh. Country is excluded and destination labels never tune a model. Raw psychological score controls give similar qualitative limits. These are exploratory same-survey geographic holdouts, not an independently recruited cohort. All nine Semeron exclusion comparisons change mean BA by less than 0.01. Age, Country and SS remain associated in every grouped multivariable model, but statistical significance and predictive contribution differ. No causal, clinical or future-use claim follows.
 
 Deliverables:
 
-- [Final report PDF](reports/ida_final_report.pdf), 18 pages including evidence appendices.
-- [Presentation PDF](presentation/ida_presentation.pdf), 15 timed main slides and six Q&A backups.
+- [Final report PDF](reports/ida_final_report.pdf), 34 pages including full additional evidence appendices.
+- [Presentation PDF](presentation/ida_presentation.pdf), 15 timed main slides and twelve Q&A backups.
 - [Speaker notes](presentation/speaker_notes.md), with a proposed four-person split and source attribution.
 - [Final review](reports/final_review.md), grading coverage, executed checks and remaining logistical questions.
+- Original [report](reports/original_cannabis/ida_final_report.pdf), [slides](presentation/original_cannabis/ida_presentation.pdf) and review are preserved separately.
 
 The report and deck load the same result tables; edit the builder scripts and regenerate to revise them. Presentation date (December 14 or 17) and named presenter allocation remain unconfirmed. The report deadline is December 20, 2026 at 23:59 through Canvas.
 

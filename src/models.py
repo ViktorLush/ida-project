@@ -18,17 +18,17 @@ def logistic_spec(attributes=None):
     return pipeline, {"classifier__alpha":cfg["models"]["logistic"]["alpha"]}
 
 
-def model_specs():
+def model_specs(attributes=None):
     """Return three distinct full-input families plus a prevalence baseline."""
     cfg=load_config()
-    specs={"logistic":logistic_spec()}
-    svm=Pipeline([("preprocess",make_preprocessor()),("classifier",SVC(kernel="rbf"))])
+    specs={"logistic":logistic_spec(attributes)}
+    svm=Pipeline([("preprocess",make_preprocessor(attributes)),("classifier",SVC(kernel="rbf"))])
     specs["svm"]=(svm,{f"classifier__{k}":v for k,v in cfg["models"]["svm"].items()})
     settings=cfg["models"]["forest"]
     forest=RandomForestClassifier(n_estimators=settings["n_estimators"],
                                   random_state=cfg["random_seed"],n_jobs=1)
-    specs["forest"]=(Pipeline([("preprocess",make_preprocessor()),("classifier",forest)]),
+    specs["forest"]=(Pipeline([("preprocess",make_preprocessor(attributes)),("classifier",forest)]),
                       {f"classifier__{k}":v for k,v in settings.items() if k != "n_estimators"})
-    specs["baseline"]=(Pipeline([("preprocess",make_preprocessor()),
+    specs["baseline"]=(Pipeline([("preprocess",make_preprocessor(attributes)),
                                   ("classifier",DummyClassifier(strategy="most_frequent"))]),{})
     return specs

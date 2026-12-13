@@ -114,7 +114,7 @@ def review():
     for name,digest in manifest['source_sha256'].items():assert sha256(PROJECT_ROOT/name)==digest,name
     for name,digest in manifest['raw_sha256'].items():assert sha256(PROJECT_ROOT/cfg['paths'][name])==digest
     passed('Run manifest matches installed versions and current raw/source hashes')
-    notebooks=sorted((PROJECT_ROOT/'notebooks').glob('[0-9][0-9]_*.ipynb'))
+    notebooks=sorted(p for p in (PROJECT_ROOT/'notebooks').glob('[0-9][0-9]_*.ipynb') if int(p.name[:2])<=4)
     assert len(notebooks)==4
     for path in notebooks:
         notebook=nbformat.read(path,as_version=4);nbformat.validate(notebook)
@@ -146,4 +146,9 @@ def review():
     (TABLES/'final_review.json').write_text(json.dumps(payload,indent=2)+'\n')
     return payload
 
-if __name__=='__main__':review()
+if __name__=='__main__':
+    if (TABLES/'extensions/experiment_verification.json').exists():
+        from src.extension_review import review_extension_materials
+        review_extension_materials()
+    else:
+        review()

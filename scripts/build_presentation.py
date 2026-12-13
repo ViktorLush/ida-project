@@ -299,4 +299,9 @@ def build_presentation():
         dict(main_slides=15,backup_slides=slide-15,total_minutes=sum(TIMES),titles=titles),indent=2)+'\n')
     return out
 
-if __name__=='__main__':print(build_presentation())
+if __name__=='__main__':
+    if (PROJECT_ROOT/'outputs/tables/extensions/experiment_verification.json').exists():
+        from src.extension_slides import build_extension_presentation
+        print(build_extension_presentation())
+    else:
+        print(build_presentation())

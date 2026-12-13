@@ -1,0 +1,2 @@
+# PDF structure includes significant xref whitespace; review these as artifacts.
+*.pdf binary
