@@ -1,0 +1,40 @@
+{
+  "main_slides": 15,
+  "backup_slides": 12,
+  "total_minutes": 15.0,
+  "titles": [
+    "Reported drug use in the last year",
+    "Source data and quality audit",
+    "Encoding and nested validation",
+    "EDA and target balance ranking",
+    "Multi-substance classifier comparison",
+    "Predictive importance differs by substance",
+    "Feature ablation study",
+    "Learning curves and sample size",
+    "Classification with fold-fitted PCA",
+    "Geographic generalisation",
+    "Statistical inference is a separate analysis",
+    "Association and predictive importance differ",
+    "Semeron exclusion sensitivity",
+    "Updated research recommendations",
+    "Limits and plausible research value",
+    "Backup: UK to USA transfers",
+    "Backup: USA to UK transfers",
+    "Backup: adjusted attribute tests",
+    "Backup: univariate SS effect intervals",
+    "Backup: PCA fold-specific dimensions",
+    "Backup: raw-score transfer control",
+    "Preserved original backup: Psychological distributions",
+    "Preserved original backup: Demographic distributions",
+    "Preserved original backup: Education and ethnicity",
+    "Preserved original backup: Original grids and course cutoffs",
+    "Preserved original backup: Original Cannabis single attributes",
+    "Preserved original backup: Original provenance"
+  ],
+  "targets": [
+    "Cannabis",
+    "Nicotine",
+    "Legalh"
+  ],
+  "original_supporting_slides_preserved": 6
+}

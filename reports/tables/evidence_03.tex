@@ -1,0 +1,20 @@
+\begin{table}[H]\centering
+\caption{Source, cohort and additional quality audit}\label{tab:evidence3}
+\fontsize{9.5}{12}\selectfont
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-2\tabcolsep\relax}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\RaggedRight\arraybackslash}p{0.38000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.62000\tablecontentwidth}@{}}
+\toprule
+\textbf{Executed validation} & \textbf{Result} \\
+\midrule
+Quantified.csv, Original.csv, DBDescription.pdf & All published MD5 values match \\
+Dimensions, IDs, missingness and duplicates & 1,885 x 32; no missing values in either CSV; no duplicate IDs, full non-ID records or 12-input profiles \\
+Every demographic value & Original code maps to the quantified documented category; all counts match tables \\
+Every psychological score & Raw-to-quantified mappings and every score/count checked against PDF Tables 5.6-5.12; zero mismatches \\
+Every substance response & Valid CL0-CL6 codes; Original and Quantified responses agree cell by cell \\
+Possible quality flags & Eight non-CL0 Semeron endorsements; two 18-24-year-old doctorate respondents; no automatic deletion \\
+\bottomrule\end{tabular}
+\endgroup
+\end{table}

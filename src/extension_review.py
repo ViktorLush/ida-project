@@ -18,7 +18,11 @@ def write_extension_manifest():
              *sorted((PROJECT_ROOT/'scripts').glob('*.py')),
              *sorted((PROJECT_ROOT/'tests').glob('*.py')),
              *sorted((PROJECT_ROOT/'configs').glob('*.yaml')),
-             PROJECT_ROOT/'requirements.txt',PROJECT_ROOT/'requirements.lock.txt']
+             PROJECT_ROOT/'requirements.txt',PROJECT_ROOT/'requirements.lock.txt',
+             *sorted((PROJECT_ROOT/'reports').glob('*.tex')),
+             *sorted((PROJECT_ROOT/'presentation').glob('*.tex')),
+             *sorted((PROJECT_ROOT/'reports/tables').glob('*.tex')),
+             *sorted((PROJECT_ROOT/'presentation/tables').glob('*.tex'))]
     packages=['numpy','pandas','scipy','scikit-learn','matplotlib','seaborn','PyYAML',
               'nbformat','nbclient','ipykernel','pypdf','reportlab','statsmodels']
     result=dict(python=platform.python_version(),packages={p:version(p) for p in packages},
@@ -49,7 +53,10 @@ def review_extension_materials():
     checks.append('Nine valid executed notebooks: original historical executions preserved, five additional notebooks passed fresh kernels')
     report=PdfReader(PROJECT_ROOT/'reports/ida_final_report.pdf')
     deck=PdfReader(PROJECT_ROOT/'presentation/ida_presentation.pdf')
-    assert len(report.pages)==34 and len(deck.pages)==27
+    from src.latex_review import review_latex_materials
+    latex_review=review_latex_materials()
+    assert len(report.pages)==latex_review['report']['pages']
+    assert len(deck.pages)==latex_review['presentation']['pages']
     report_text='\n'.join(p.extract_text() for p in report.pages)
     deck_text='\n'.join(p.extract_text() for p in deck.pages)
     for text in [report_text,deck_text]:
@@ -65,13 +72,15 @@ def review_extension_materials():
     for row in e['sensitivity_summary'].itertuples():assert f'{row.mean_balanced_accuracy:.4f}' in report_text
     notes=(PROJECT_ROOT/'presentation/speaker_notes.md').read_text()
     slides=json.loads((PROJECT_ROOT/'presentation/slide_manifest.json').read_text())
-    assert slides['main_slides']==15 and slides['backup_slides']==12 and np.isclose(slides['total_minutes'],15)
-    assert len(slides['titles'])==27
-    assert sum(line.startswith('## Slide ') for line in notes.splitlines())==27
+    assert slides['main_slides']==16 and np.isclose(slides['total_minutes'],15)
+    assert len(slides['titles'])==len(deck.pages)
+    assert slides['main_slides']+slides['backup_slides']==len(deck.pages)
+    assert sum(line.startswith('## Slide ') for line in notes.splitlines())==len(deck.pages)
     assert '1,999' in report_text and '19,999' in report_text and '72' in report_text and '51' in report_text
     checks.append('All displayed classification, ablation, PCA and transfer means agree in report and deck; full sensitivity/statistics are present')
-    checks.append('15 timed main slides total 15.0 minutes, 12 Q&A backups and 27 matching speaker-note sections')
-    payload=dict(status='passed',checks=checks,experiments=verification,
+    checks.append(f"16 timed main slides total 15.0 minutes, {slides['backup_slides']} supplementary slides and matching speaker-note sections")
+    checks.append('Native LaTeX PDFs have no overfull boxes or undefined references; extracted source ZIPs compile independently and slide charts are unique')
+    payload=dict(status='passed',checks=checks,experiments=verification,latex=latex_review,
                  artifacts={'report':dict(path='reports/ida_final_report.pdf',pages=len(report.pages),sha256=sha256(PROJECT_ROOT/'reports/ida_final_report.pdf')),
                             'presentation':dict(path='presentation/ida_presentation.pdf',pages=len(deck.pages),sha256=sha256(PROJECT_ROOT/'presentation/ida_presentation.pdf'))},
                  interpretation='Exploratory internal, fixed-test geographic and full-sample inferential evidence; no independent cohort.',

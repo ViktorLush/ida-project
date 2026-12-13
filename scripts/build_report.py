@@ -341,7 +341,10 @@ def build_report():
     return out
 
 if __name__ == '__main__':
-    if (PROJECT_ROOT/'outputs/tables/extensions/experiment_verification.json').exists():
+    if (PROJECT_ROOT/'reports/ida_final_report.tex').exists():
+        from scripts.build_latex import compile_document
+        compile_document('report')
+    elif (PROJECT_ROOT/'outputs/tables/extensions/experiment_verification.json').exists():
         from src.extension_reporting import build_extension_report
         print(build_extension_report())
     else:

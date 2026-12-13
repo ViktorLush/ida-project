@@ -300,7 +300,10 @@ def build_presentation():
     return out
 
 if __name__=='__main__':
-    if (PROJECT_ROOT/'outputs/tables/extensions/experiment_verification.json').exists():
+    if (PROJECT_ROOT/'presentation/ida_presentation.tex').exists():
+        from scripts.build_latex import compile_document
+        compile_document('presentation')
+    elif (PROJECT_ROOT/'outputs/tables/extensions/experiment_verification.json').exists():
         from src.extension_slides import build_extension_presentation
         print(build_extension_presentation())
     else:

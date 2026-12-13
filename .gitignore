@@ -24,3 +24,15 @@ outputs/figures/*
 !outputs/figures/.gitkeep
 outputs/models/
 tmp/
+
+# LaTeX build products; editable sources and bundled graphics stay tracked.
+*.aux
+*.log
+*.out
+*.toc
+*.nav
+*.snm
+*.vrb
+*.synctex.gz
+*.fls
+*.fdb_latexmk

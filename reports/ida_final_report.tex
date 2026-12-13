@@ -1,0 +1,522 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=23mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,graphicx,booktabs,longtable,array,ragged2e,float,needspace}
+\usepackage{microtype,xcolor,xurl,hyperref}
+\makeatletter\g@addto@macro\UrlBreaks{\do\_\do\.\do\-}\makeatother
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue,pdftitle={Past-year drug use: IDA final report}}
+\graphicspath{{figures/}}
+\newlength{\tablecontentwidth}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setcounter{tocdepth}{1}
+\emergencystretch=2em
+\title{Past-year drug use\\\large Cannabis, Nicotine and Legalh}
+\author{Introduction to Data Analysis --- Final project}
+\date{Verified analysis: 13 December 2026}
+\begin{document}
+\maketitle
+
+\subsection*{Problem and motivation}
+
+How well can demographic and personality questionnaire attributes distinguish respondents reporting use in the last year from those reporting no use in that period? We estimate one binary target per substance. The model can support survey research and future measurement design; it does not demonstrate savings, behaviour change, future use or clinical diagnosis. The 12-month window is relative to each 2011-2012 survey response.\par
+
+\input{tables/evidence_01.tex}
+
+The published CL0-CL1 / CL2-CL6 split is not used. Semeron is a fictitious control and never a prediction target. Inputs remain the twelve demographic and psychological attributes; IDs and all substance responses stay out of predictors.\par
+
+\subsection*{Measured findings}
+
+\input{tables/evidence_02.tex}
+
+The original Cannabis results are exactly reproduced. Combined inputs perform best in the logistic ablations. Kaiser and condition-rule PCA preserve observed quality within one point of a matched scaling control; Broken Stick involves a Cannabis tradeoff. Geographic transfer is weaker than pooled validation. Age, Country and SS remain associated in separate grouped multivariable inference, but significance differs from predictive contribution.\par
+
+Every additional experiment was executed and checked before these conclusions were written: 107 distinct nested runs, 18 primary geographic transfers and six raw-score controls. These are exploratory internal and same-survey domain tests, not independently recruited validation. Original evidence is preserved in the archive and appendices.\par
+
+\Needspace{10\baselineskip}
+
+\section{Source, cohort and additional quality audit}
+
+The instructor-listed Figshare survey was collected online in 2011-2012 using snowball recruitment. The released table has 1,885 rows and 32 columns: ID, 12 inputs and 19 responses including Semeron. Fehrman, Egan and Mirkes (2019), University of Leicester, CC BY 4.0, DOI 10.25392/leicester.data.c.4337687.v1. Raw files remain unchanged and outside Git.\par
+
+\input{tables/evidence_03.tex}
+
+The source already removed 166 inattentive cases, including nine Semeron endorsers. Retain the remaining eight in primary runs because endorsement alone does not establish which records are invalid. Repeat exclusion for all three fitted families and all three substances.\par
+
+There are no dates, amounts or validated cross-drug constraints to establish further temporal or consumption-combination contradictions. Young doctorate respondents and legitimate extreme scores are unusual, not impossible under documented rules. We do not invent cleaning rules from stereotypes or target labels. The audit verifies released values, not the truth of self-report.\par
+
+Figshare Impulsivity is canonical; UCI Impulsive is centrally aliased. The Figshare PDF calls Meth methadone; exact headers and source meanings are retained. The known education narrative discrepancies remain: downloaded counts match the source code tables. Missing IDs 294, 299 and 742 are not manufactured.\par
+
+\Needspace{10\baselineskip}
+
+\section{Representation and leakage prevention}
+
+\input{tables/evidence_04.tex}
+
+This gives 36 encoded columns. Equal contributions per crossed ordinal boundary are an explicit rank convention for distance models, not estimates of years. Full nominal coding keeps symmetric category representation; regularisation handles redundancy. Rare categories and valid extremes remain unless a separately declared experiment changes representation.\par
+
+Every classifier is a pipeline. Inner training fits scaling, adaptive feature selection and PCA before the classifier; outer test rows do not choose any transformation, dimension, parameter or threshold. Documented category dictionaries are fixed metadata, not frequencies learned from outer tests. No descriptive full-sample PCA is reused in classification.\par
+
+\subsection*{Source-supplied quantification}
+
+The released psychological quantification was originally calculated on the whole survey. Primary comparisons treat this as the given measurement representation, as the original project did. Project-fitted transformations are training-only, but this does not make the source map an independent external measurement calibration. A separate raw-score logistic geographic control removes that full-survey quantification; it does not replace primary results.\par
+
+\Needspace{10\baselineskip}
+
+\section{EDA and the three target choices}
+
+Cannabis was selected after original EDA. For the extension, rank every real substance by absolute distance of its yearly User fraction from 0.5. This verifies Nicotine second and Legalh (legal highs) third. Third closest does not mean nearly balanced: Legalh has 29.9\% Users.\par
+
+\input{tables/evidence_05.tex}
+
+Semeron is not ranked. Alcohol, caffeine and chocolate offer very few Non-users, while rarer substances offer fewer Users. We use exactly one yearly label per selected substance, with the same definitions and protocol. These target choices use the full survey's balance and are exploratory rather than prespecified for an independent confirmation cohort.\par
+
+\input{tables/evidence_06.tex}
+
+The UK/USA prevalence contrasts are large for every target. These are sample rates, not national prevalence estimates. Source geography can encode recruitment and composition. SS and Impulsivity correlate at about 0.62, so predictive information can overlap. Original score histograms, class boxplots and all demographic distributions remain in Appendix A.\par
+
+Original Cannabis standalone comparisons identified Country (0.7623), SS (0.7090) and Age (0.6956) as informative. Their complete 12-attribute results are preserved below. These unadjusted relationships motivate regularisation and the new ablations; they do not justify causal claims or global feature deletion.\par
+
+\Needspace{10\baselineskip}
+
+\section{Fixed evaluation and model choices}
+
+\begin{equation}
+\mathrm{BA}=\frac12\left(\frac{TP}{TP+FN}+\frac{TN}{TN+FP}\right).
+\end{equation}
+Here $TP$ and $TN$ count correctly classified Users and Non-users; $FN$ counts
+missed Users, and $FP$ counts Non-users classified as Users.
+
+A false user assigns reported recent use to a Non-user; a false non-user misses reported use. Without evidence for unequal research costs, weight both classes equally. This also prevents Legalh's 70.1\% Non-user majority from dominating quality. All majority baselines have BA 0.5. Default estimator thresholds remain fixed.\par
+
+\input{tables/evidence_07.tex}
+
+\input{tables/evidence_08.tex}
+
+The 4/9/8 candidate grids cover shrinkage, smoothness and tree complexity without an excessive search on fewer than 2,000 people. Larger forest leaves/shallow depth constrain variance; fixed 200 trees limits simulation variability. Keep original class weights and thresholds for comparability, including Legalh; no grid expanded after outer scores. Outer family selection and full-sample EDA introduce optimism, and unknown recruitment dependence remains.\par
+
+\Needspace{10\baselineskip}
+
+\section{Multi-substance classification}
+
+\input{tables/evidence_09.tex}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{multisubstance_comparison.pdf}
+\caption{Tuned-family comparison. Error bars are the sample SD of five outer balanced accuracies, not population confidence intervals.}\label{fig:evidence1}
+\end{figure}
+
+Cannabis has the highest observed quality and Nicotine the lowest under these inputs. Logistic leads for Cannabis/Legalh, SVC for Nicotine, but family differences are small relative to fold variability. The labels differ, so this is not a causal comparison of substance difficulty. Original Cannabis predictions and means match exactly. None of these family choices has an independent post-selection test.\par
+
+\Needspace{10\baselineskip}
+
+\section{Ablation and adaptive reduced features}
+
+Use the predeclared logistic reference to isolate feature groups: all, all except Country, demographics only, psychological scores only, and four informative original attributes. The reduced set uses mutual information fitted anew in every inner and outer training fit. It is not copied from full-sample permutation results. Demographics are discrete for selection; scores are continuous. All encoded columns of a selected attribute stay together.\par
+
+\input{tables/evidence_10.tex}
+
+Combined inputs have the best observed logistic means. Demographic-only exceeds psychological-only for all three targets. Country removal reduces mean BA by 0.0203 Cannabis, 0.0037 Nicotine and 0.0149 Legalh. The four-feature subset loses 0.0172, 0.0096 and 0.0201. These are model-specific comparisons, not evidence that the same grouping optimises SVC or forest.\par
+
+\input{tables/evidence_11.tex}
+
+Refitting after removal lets other attributes compensate. Permutation instead disrupts a fixed model. Hence a small no-Country ablation loss can coexist with a larger Country permutation drop. Stable selection frequency is not proof of a uniquely necessary or causal feature set.\par
+
+Paired comparisons retain the same held-out rows. Saved pointwise bootstrap intervals resample correctness differences within class, conditional on fixed OOF predictions. They omit retraining, dependent-fold and recruitment/domain uncertainty and do not support independent confirmation.\par
+
+\Needspace{10\baselineskip}
+
+\section{Predictive importance across substances}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{importance_across_targets.pdf}
+\caption{Logistic original-attribute permutation importance on held-out folds. Values are mean decreases in balanced accuracy.}\label{fig:evidence2}
+\end{figure}
+
+All three families have five-repeat, held-out permutation importance for each original attribute and target. The logistic comparison above gives Country, Age, openness and SS particular importance for Cannabis; Age, SS and education for Nicotine; and Age, SS, Country and Gender for Legalh. The full 108 target/family/attribute summaries and raw repeats are saved.\par
+
+Permuting an original column regenerates its entire encoded block. No held-out label refits a model. Correlation can share information, and permutation can create uncommon combinations. A near-zero or slightly negative drop can reflect redundancy/noise; it does not establish absence of association. Predictive importance is model-dependent and does not establish causation.\par
+
+\Needspace{10\baselineskip}
+
+\section{Learning curves}
+
+\subsection{Cannabis}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{learning_cannabis.pdf}
+\caption{Cannabis learning curves. Training scores are resubstitution; held-out shading is fold SD. Every training size is retuned within its training subset.}\label{fig:evidence3}
+\end{figure}
+
+\input{tables/evidence_12.tex}
+
+Every size retunes on three inner folds within a nested stratified prefix of the outer training set. Its outer test is fixed. Fractions 10/25/50/75/100\% reach 1,508 training rows, not a tested fit to all 1,885. Training curves are resubstitution scores; shading is held-out fold SD, not a confidence band. One subset draw per fold is used.\par
+
+Late test gains are small/non-monotone. Forest retains a large train/test gap, suggesting variance, while logistic has a smaller gap. The curve does not prove that the sample is sufficient or that additional data cannot help.\par
+
+\Needspace{10\baselineskip}
+
+\subsection{Nicotine}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{learning_nicotine.pdf}
+\caption{Nicotine learning curves under the same nested procedure and fixed outer tests; shading is held-out fold SD.}\label{fig:evidence4}
+\end{figure}
+
+\input{tables/evidence_13.tex}
+
+Every size retunes on three inner folds within a nested stratified prefix of the outer training set. Its outer test is fixed. Fractions 10/25/50/75/100\% reach 1,508 training rows, not a tested fit to all 1,885. Training curves are resubstitution scores; shading is held-out fold SD, not a confidence band. One subset draw per fold is used.\par
+
+SVC increases from 0.6842 to 0.7180 across the available sizes. Further observations could help, but no extrapolated gain is estimated. A low train/test plateau could also reflect representation limits, model bias or irreducible self-report noise.\par
+
+\Needspace{10\baselineskip}
+
+\subsection{Legalh}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{learning_legalh.pdf}
+\caption{Legalh learning curves under the same nested procedure and fixed outer tests; shading is held-out fold SD.}\label{fig:evidence5}
+\end{figure}
+
+\input{tables/evidence_14.tex}
+
+Every size retunes on three inner folds within a nested stratified prefix of the outer training set. Its outer test is fixed. Fractions 10/25/50/75/100\% reach 1,508 training rows, not a tested fit to all 1,885. Training curves are resubstitution scores; shading is held-out fold SD, not a confidence band. One subset draw per fold is used.\par
+
+Logistic gains little after roughly half the maximum training size, while forest still shows a substantial training gap. No unique underfitting diagnosis follows. More geographically representative observations address a different question from more rows drawn from the existing mixture.\par
+
+\Needspace{10\baselineskip}
+
+\section{PCA classification, fitted within folds}
+
+Let $\lambda_1\geq\cdots\geq\lambda_m\geq0$ be training-covariance
+eigenvalues, where $m$ is the number of active encoded columns. Define
+\begin{align}
+r_j&=\lambda_j/\sum_{\ell=1}^{m}\lambda_\ell,
+& b_j&=\frac1m\sum_{\ell=j}^{m}\frac1\ell.\\
+\text{Kaiser: }r_j&>1/m,
+&\text{condition rule: }\lambda_j&\geq\lambda_1/10.
+\end{align}
+Broken Stick retains the leading components until the first $r_j<b_j$.
+Here $r_j$ is component $j$'s explained-variance fraction and $b_j$ is its
+Broken Stick expectation. These are the course-verified criteria.
+
+Fit all-column sample-SD scaling, eigenvectors and the course dimension rule afresh inside every training fit. Remove training-constant encoded columns only. Compare the original pipeline with an all-column-scaled no-PCA control to distinguish dimension reduction from upweighting rare binary indicators. A zero-component rule yields an intercept-only classifier.\par
+
+\input{tables/evidence_15.tex}
+
+\input{tables/evidence_16.tex}
+
+\input{tables/evidence_17.tex}
+
+Kaiser and condition-rule means stay within 0.01 of the matched scaling control for every target. Broken Stick keeps two components: Cannabis loses 0.0195, Nicotine gains 0.0078 and Legalh loses 0.0095 versus control. Legalh's loss versus the original pipeline is 0.0110. The predeclared 0.01 practical tolerance describes point estimates, not formal non-inferiority; fixed-OOF intervals can still include larger losses. Results apply to logistic only.\par
+
+Lecture\_\allowbreak{}4-3.pdf slide 36 uses strict above-mean Kaiser, leading Broken Stick stopping at first fraction below expectation, and \(\lambda_i\geq\lambda_1/10\). Unit-sum normalisation cancels in the ratio. Descriptive full-sample dimensions remain 15/2/25 but are not copied into these fits. Fold-specific dimensions vary because the training data vary.\par
+
+\Needspace{10\baselineskip}
+
+\section{Within-country and cross-country prediction}
+
+Exclude Country in every domain model. UK/USA within-country models use the same five/three nested procedure for all families. Other categories get a supplemental logistic experiment only if n \textgreater{}= 50 and both classes have at least 15 respondents. Counts/ineligibility remain visible; Other is a mixed/unspecified source category, not one country.\par
+
+\input{tables/evidence_18.tex}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{geographic_transfer.pdf}
+\caption{Logistic source-only geographic transfer. Intervals describe conditional test uncertainty, not independent-cohort validation.}\label{fig:evidence6}
+\end{figure}
+
+Transfer tunes only in the source country with the fixed three-fold inner protocol, refits on all source respondents, then predicts the destination once. Destination labels do not choose preprocessing, parameters or thresholds. Plotted intervals condition on fixed test predictions and iid-style within-class sampling; they omit training/domain uncertainty.\par
+
+Both transfer directions are weaker than pooled logistic validation for each target, but not uniformly worse than within-country models. Source sizes, minority support, covariate composition and prevalences differ. These tests reveal limits of transfer, not causes of geographic differences. The full 18 family/direction results appear in Appendix C.\par
+
+\Needspace{10\baselineskip}
+
+\section{Raw-score geographic control}
+
+The released quantification uses full-survey margins. To check whether that representation alone drives the transfer result, six additional logistic runs replace psychological values with the original questionnaire raw scores. Raw counts/sums are treated numerically in this sensitivity; their unit steps are a modelling convention. Demographic encoding, source-only scaling, inner search and thresholds are unchanged.\par
+
+\input{tables/evidence_19.tex}
+
+The qualitative transfer limitation persists. The six-run control is motivated by provenance, not selection of favourable destination results. It does not replace primary models or recalibrate on destination labels. It also does not create an independent survey: all people were recruited through the same historical collection.\par
+
+\subsection*{Geographic uncertainty}
+
+A model fitted and tested in a country can still exploit the survey's selection process. Small minority counts yield unstable class recalls even in the USA sample. Additional countries, later years and independently recruited respondents would be needed for geographic or temporal deployment claims. More rows from the same mixture are not equivalent to that evidence.\par
+
+\Needspace{10\baselineskip}
+
+\section{Separate statistical inference}
+
+All significance calculations are exploratory full-sample associations and are separate from predictive hyperparameter fitting. Observations are assumed independent for these tests; unknown snowball recruitment clustering and non-probability sampling limit inferential scope.\par
+
+\input{tables/evidence_20.tex}
+
+The original 34-column reference-coded design has pure-outcome sparse categories: Cannabis Mixed-Black/Asian has three Users and no Non-users; Legalh 65+ has 18 Non-users and Asian 26 Non-users, with no Users. Numerical convergence does not repair separation. Its ordinary inference is withheld rather than treating regularised prediction coefficients as classical MLE.\par
+
+The predeclared inferential model has 18 columns: Age 18-24/25-34/35-44/45+, Education school/some college/certificate/degree+, Country UK/USA/other, Ethnicity White/other recorded categories, Gender and all seven per-SD scores. Ordered groups use threshold contrasts. These covariate-only groupings reduce sparse parameters and change the estimand; they never replace predictive encoding. All three fits are finite, full-rank and converged, with design condition about 9.49. HC0 does not account for unobserved recruitment clusters.\par
+
+{\small Psychological scores enter linearly on log-odds and there are no interactions. HC0 changes variance estimation; it does not validate functional form or remove unmeasured confounding.}\par
+
+\Needspace{10\baselineskip}
+
+\section{Significance and predictive contribution}
+
+\input{tables/evidence_21.tex}
+
+Age, Country and SS remain significant in every grouped multivariable model. Other findings are substance-specific. Education is associated after adjustment for Cannabis/Nicotine, Gender for Cannabis/Legalh, openness for Cannabis/Legalh, and conscientiousness for Cannabis/Nicotine. These grouped contrasts differ from tests of every original level.\par
+
+\input{tables/evidence_22.tex}
+
+A small p-value is neither a prediction score nor a causal effect. Nscore and Impulsivity can have univariate associations while adding little conditional prediction or adjusted evidence. Nicotine Country has a significant grouped Wald association but a small leave-Country-out loss after refitting. Correlation, operating thresholds, model form and coarsened inferential contrasts explain why the rankings need not agree.\par
+
+Holm decisions are based on corrected p-values, not whether a pointwise 95\% interval excludes its null. Monte Carlo nominal p-values have resolution 1/20,000. The inference is not independent validation of earlier EDA or exploratory targets; residual confounding remains.\par
+
+\Needspace{10\baselineskip}
+
+\section{Semeron sensitivity for all three targets}
+
+\input{tables/evidence_23.tex}
+
+Every exclusion cohort has 1,877 respondents. Mean changes are below one percentage point in all nine comparisons, supporting stability to this one cleaning decision. Small family rankings can change, reinforcing caution about declaring a winner from tiny differences.\par
+
+Excluding rows changes stratified memberships, so these changes are not paired treatment effects or a paired significance test. All primary released rows remain. Similar scores do not prove response validity, eliminate selection bias or establish truth of the labels.\par
+
+\subsection*{What the additional quality checks establish}
+
+All known source value and count constraints pass, and the original/quantified files agree. There is no supported evidence for further deterministic row removal. This is a bounded documentation audit, not a claim that self-report or every latent demographic relationship can be independently verified.\par
+
+\Needspace{10\baselineskip}
+
+\section{Updated recommendations and limits}
+
+\subsection*{Cannabis: Logistic regression}
+
+Observed mean nested BA 0.8157, fold SD 0.0192. Full-cohort settings: \{'classifier\_\allowbreak{}\_\allowbreak{}alpha': 10.0\}. This refit has no new independent test score, and the family choice is exploratory.\par
+
+\subsection*{Nicotine: RBF SVC}
+
+Observed mean nested BA 0.7180, fold SD 0.0348. Full-cohort settings: \{'classifier\_\allowbreak{}\_\allowbreak{}C': 1.0, 'classifier\_\allowbreak{}\_\allowbreak{}gamma': 'scale'\}. This refit has no new independent test score, and the family choice is exploratory.\par
+
+\subsection*{Legalh: Logistic regression}
+
+Observed mean nested BA 0.7397, fold SD 0.0203. Full-cohort settings: \{'classifier\_\allowbreak{}\_\allowbreak{}alpha': 1.0\}. This refit has no new independent test score, and the family choice is exploratory.\par
+
+The models address the within-survey classification question beyond a majority baseline, with substantial remaining error. Retain a simple logistic reference, consider moderate PCA for that reference when parsimony matters, and preserve the original no-PCA model for comparison. Two-component Broken Stick needs a Cannabis quality tradeoff. Ablation/PCA conclusions apply to logistic, not untested combinations with other families.\par
+
+More observations may help some variance-limited models, especially Nicotine, but learning curves do not establish sufficiency or extrapolated gains. Independent, geographically relevant data are more urgent for broader claims than a modest internal score improvement. Default thresholds were kept fixed; Legalh's unequal prevalence can leave low User recall even when balanced accuracy improves. A separate train-only threshold study would be future work.\par
+
+All additional findings remain exploratory: they were motivated by original full-sample results, use one convenience survey, and share source-supplied quantification except the explicit control. Family selection, self-report, recruitment dependence, ethnic imbalance and data from 2011-2012 limit impact. Same-survey country holdouts are not an independently recruited external validation. Potential use is survey research and study design, with no causal, clinical, addiction, future-consumption or individual high-stakes claim.\par
+
+\Needspace{10\baselineskip}
+
+\section{Reproducibility and sources}
+
+\input{tables/evidence_24.tex}
+
+Python 3.12; direct dependency pins and a complete installed-package lock are retained. configs/experiment.yaml preserves original labels, seeds, grids and validation, while configs/extensions.yaml freezes additional choices. New outputs use outputs/*/extensions/. Every split, inner search, model, selected feature, PCA dimension and conditional estimate is generated from code. Caches resume only matching completed fits and are audited. The extension manifest records current source/data/dependency hashes; historical hashes remain historical rather than being overwritten to pretend source code never changed.\par
+
+{\small Fehrman, E.; Egan, V.; Mirkes, E. (2019). Drug consumption, collected online in 2011-2012. University of Leicester. DOI 10.25392/leicester.data.c.4337687.v1. CC BY 4.0. Quantified: 7588409.v2; documentation: 7588412.v2; Original: 7588415.v1 (Leicester DOI namespace).}\par
+
+{\small Source DBDescription.pdf Chapters 1, 2, 4 and 5 define recruitment, full-survey quantification, original codes and quantified values. UCI is an alternative copy, not a second cohort: \url{https://archive.ics.uci.edu/dataset/373/drug-consumption-quantified} .}\par
+
+{\small E. Mirkes (2026), Data Mining, Lecture\_\allowbreak{}4-3.pdf slide 36 of 74: normalised eigenvalue criteria. PS05 uses a strict condition variant, which does not change this dataset result.}\par
+
+{\small Scikit-learn nested CV: \url{https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html} . API references: balanced\_\allowbreak{}accuracy\_\allowbreak{}score, mutual\_\allowbreak{}info\_\allowbreak{}classif, LogisticRegression, SVC, RandomForestClassifier.}\par
+
+{\small SciPy Mann-Whitney: \url{https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.mannwhitneyu.html} ; fixed-margin random tables: \url{https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.random_table.html} .}\par
+
+{\small Statsmodels GLM: \url{https://www.statsmodels.org/stable/generated/statsmodels.genmod.generalized_linear_model.GLM.html} ; multiple correction: \url{https://www.statsmodels.org/stable/generated/statsmodels.stats.multitest.multipletests.html} . Software references checked 13 December 2026.}\par
+
+\Needspace{10\baselineskip}
+
+\clearpage\appendix
+
+\section{Input distributions}\subsection{Demographic attributes}
+
+{\small Underlying input distributions are the same for all targets. These preserved source-label plots also show the original two candidate yearly rates. The updated three-target rates are generated in extensions/eda\_\allowbreak{}category\_\allowbreak{}rates.csv.}\par
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{eda_age.png}
+\caption{Observed Age distribution and yearly candidate-target rates; intervals are descriptive Wilson intervals.}\label{fig:evidence7}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{eda_gender.png}
+\caption{Observed Gender distribution and yearly candidate-target rates.}\label{fig:evidence8}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{eda_education.png}
+\caption{Observed ordered Education categories and yearly candidate-target rates.}\label{fig:evidence9}
+\end{figure}
+
+\Needspace{10\baselineskip}
+
+\subsection{Geography, ethnicity and scores}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{eda_country.png}
+\caption{Observed Country distribution and yearly candidate-target rates; sample proportions are not national prevalences.}\label{fig:evidence10}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{eda_ethnicity.png}
+\caption{Observed Ethnicity distribution and yearly candidate-target rates; several groups have very small support.}\label{fig:evidence11}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{eda_score_distributions.png}
+\caption{Distributions of all seven quantified psychological measurements.}\label{fig:evidence12}
+\end{figure}
+
+\Needspace{10\baselineskip}
+
+\subsection{Psychological class relationships}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{eda_cannabis_scores.png}
+\caption{Psychological score distributions by yearly Cannabis class.}\label{fig:evidence13}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth,height=.70\textheight,keepaspectratio]{eda_score_correlations.png}
+\caption{Correlations between the seven source-quantified psychological measurements.}\label{fig:evidence14}
+\end{figure}
+
+\Needspace{10\baselineskip}
+
+\section{Preserved original Cannabis analyses}
+
+\input{tables/evidence_25.tex}
+
+{\small All 12 standalone fits use the same logistic family, original grouping of encoded columns, 5/3 nested procedure and alpha grid. Near-baseline scores do not exclude nonlinear or interaction information.}\par
+
+{\small Original pooled logistic errors remain TN=727, FP=159, FN=189 and TP=810; User recall 0.8108, Non-user recall 0.8205, precision 0.8359, F1 0.8232. Original subgroup diagnostics (UK 0.7204, USA 0.5840) used pooled out-of-fold predictions. They differ from newly trained within-country models and must not be interchanged.}\par
+
+{\small The complete original 18-page report, 21-slide deck, speaker notes and review remain in reports/original\_\allowbreak{}cannabis/ and presentation/original\_\allowbreak{}cannabis/. Original result tables, figures, models and config have preserved hashes. The extension exactly reproduces original primary Cannabis predictions.}\par
+
+\Needspace{10\baselineskip}
+
+\subsection{Descriptive PCA eigenvalues}
+
+{\small Historical descriptive correlation PCA: 36 encoded inputs, full-sample ddof=1 scaling, three dummy-dependency zero directions. Course dimensions 15/2/25. These full-sample values never select classifier dimensions.}\par
+
+\input{tables/evidence_26.tex}
+
+\Needspace{10\baselineskip}
+
+\section{All primary geographic transfers}
+
+\input{tables/evidence_27.tex}
+
+{\small All exclude Country. Hyperparameter selection uses source respondents only. Conditional test intervals and within-country results remain in generated evidence; there is no independent external survey.}\par
+
+\Needspace{10\baselineskip}
+
+\section{Detailed inference and selected settings}
+
+\subsection{Cannabis}\subsubsection{Attribute tests}
+
+\input{tables/evidence_28.tex}
+
+{\small RBC is rank-biserial, positive for greater User ranks/scores. V is non-directional Cramer's V. Raw p belongs to the univariate test. Both Holm columns use the joint 72-test family. Adjusted tests are joint HC0 Wald tests for the separate grouped design. The two analyses test different nulls and representations.}\par
+
+{\small Effect intervals use 1,999 class-stratified bootstrap draws; nominal p-values use 19,999 conditional fixed-margin null draws. Pointwise intervals are not Holm-adjusted simultaneous intervals, and none estimates unknown recruitment-cluster/population uncertainty.}\par
+
+\Needspace{10\baselineskip}
+
+\subsubsection{Multivariable odds ratios}
+
+\input{tables/evidence_29.tex}
+
+{\small Unpenalised grouped binomial GLM, HC0 covariance; psychological ORs per sample SD. Ordered threshold ORs describe a single grouped boundary crossing with other covariates fixed. References are Female, UK, White and lowest age/education groups. The separate coefficient Holm family has 51 non-intercept tests across all targets. These associations do not establish causes.}\par
+
+\Needspace{10\baselineskip}
+
+\subsubsection{Selected nested settings}
+
+\input{tables/evidence_30.tex}
+
+{\small These are settings chosen on each outer training set by three-fold inner tuning. No inner score appears as generalisation quality. Full traces for all 107 nested runs remain in generated evidence. Final full-cohort settings are recorded separately and have no new test score.}\par
+
+\Needspace{10\baselineskip}
+
+\subsection{Nicotine}\subsubsection{Attribute tests}
+
+\input{tables/evidence_31.tex}
+
+{\small RBC is rank-biserial, positive for greater User ranks/scores. V is non-directional Cramer's V. Raw p belongs to the univariate test. Both Holm columns use the joint 72-test family. Adjusted tests are joint HC0 Wald tests for the separate grouped design. The two analyses test different nulls and representations.}\par
+
+{\small Effect intervals use 1,999 class-stratified bootstrap draws; nominal p-values use 19,999 conditional fixed-margin null draws. Pointwise intervals are not Holm-adjusted simultaneous intervals, and none estimates unknown recruitment-cluster/population uncertainty.}\par
+
+\Needspace{10\baselineskip}
+
+\subsubsection{Multivariable odds ratios}
+
+\input{tables/evidence_32.tex}
+
+{\small Unpenalised grouped binomial GLM, HC0 covariance; psychological ORs per sample SD. Ordered threshold ORs describe a single grouped boundary crossing with other covariates fixed. References are Female, UK, White and lowest age/education groups. The separate coefficient Holm family has 51 non-intercept tests across all targets. These associations do not establish causes.}\par
+
+\Needspace{10\baselineskip}
+
+\subsubsection{Selected nested settings}
+
+\input{tables/evidence_33.tex}
+
+{\small These are settings chosen on each outer training set by three-fold inner tuning. No inner score appears as generalisation quality. Full traces for all 107 nested runs remain in generated evidence. Final full-cohort settings are recorded separately and have no new test score.}\par
+
+\Needspace{10\baselineskip}
+
+\subsection{Legalh}\subsubsection{Attribute tests}
+
+\input{tables/evidence_34.tex}
+
+{\small RBC is rank-biserial, positive for greater User ranks/scores. V is non-directional Cramer's V. Raw p belongs to the univariate test. Both Holm columns use the joint 72-test family. Adjusted tests are joint HC0 Wald tests for the separate grouped design. The two analyses test different nulls and representations.}\par
+
+{\small Effect intervals use 1,999 class-stratified bootstrap draws; nominal p-values use 19,999 conditional fixed-margin null draws. Pointwise intervals are not Holm-adjusted simultaneous intervals, and none estimates unknown recruitment-cluster/population uncertainty.}\par
+
+\Needspace{10\baselineskip}
+
+\subsubsection{Multivariable odds ratios}
+
+\input{tables/evidence_35.tex}
+
+{\small Unpenalised grouped binomial GLM, HC0 covariance; psychological ORs per sample SD. Ordered threshold ORs describe a single grouped boundary crossing with other covariates fixed. References are Female, UK, White and lowest age/education groups. The separate coefficient Holm family has 51 non-intercept tests across all targets. These associations do not establish causes.}\par
+
+\Needspace{10\baselineskip}
+
+\subsubsection{Selected nested settings}
+
+\input{tables/evidence_36.tex}
+
+{\small These are settings chosen on each outer training set by three-fold inner tuning. No inner score appears as generalisation quality. Full traces for all 107 nested runs remain in generated evidence. Final full-cohort settings are recorded separately and have no new test score.}\par
+
+\clearpage\section{Additional numerical evidence}
+
+\subsection*{All-family permutation importance}
+
+\input{tables/evidence_37.tex}
+
+\subsection*{All learning-curve points}
+
+\input{tables/evidence_38.tex}
+
+\subsection*{Within-country estimates}
+
+\input{tables/evidence_39.tex}
+
+\subsection*{Country and class support}
+
+\input{tables/evidence_40.tex}
+
+\subsection*{Conditional transfer intervals}
+
+\input{tables/evidence_41.tex}
+
+\subsection*{Paired feature-comparison intervals}
+
+Intervals below condition on fixed out-of-fold predictions. They are pointwise and omit model-retraining, recruitment and domain uncertainty. Mean-fold and pooled differences are distinct estimands.\par
+
+\input{tables/evidence_42.tex}
+
+\end{document}

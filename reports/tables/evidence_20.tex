@@ -1,0 +1,19 @@
+\begin{table}[H]\centering
+\caption{Separate statistical inference}\label{tab:evidence20}
+\fontsize{9.5}{12}\selectfont
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-2\tabcolsep\relax}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\RaggedRight\arraybackslash}p{0.29000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.71000\tablecontentwidth}@{}}
+\toprule
+\textbf{Analysis} & \textbf{Method and reason} \\
+\midrule
+Univariate ordered/scores & Two-sided, tie-corrected Mann-Whitney test; rank-biserial effect, positive for larger User scores. Ordered category ranks avoid source-code distances. \\
+Univariate nominal & Conditional fixed-margin Monte Carlo Pearson independence, 19,999 null draws with plus-one p-values; handles sparse cells. Cramer's V is non-directional. \\
+Effect intervals & 1,999 class-stratified participant bootstrap draws; pointwise 95\% intervals. They are not simultaneous population intervals. Nonnegative V bootstrap limits alone do not establish significance. \\
+Adjusted association & Separate unpenalised binomial GLM with HC0 sandwich covariance, joint attribute-block Wald tests, and per-SD psychological odds ratios. \\
+Multiplicity & Holm jointly across 72 primary tests: 36 univariate and 36 multivariable attribute tests. A separate 51-coefficient Holm family excludes intercepts. \\
+\bottomrule\end{tabular}
+\endgroup
+\end{table}

@@ -111,7 +111,7 @@ python scripts/build_presentation.py
 python scripts/final_review.py
 ```
 
-Run the original commands in order after initial data checks. `python scripts/execute_notebooks.py --group original` reruns original notebooks 01-04. Use a separate clean working copy for historical reproduction: rerunning them in the preserved extended working copy would rewrite historical output files. Local Jupyter kernel sockets must be allowed. The builders automatically produce consolidated materials when verified extension evidence exists, otherwise the original materials.
+Run the original commands in order after initial data checks. `python scripts/execute_notebooks.py --group original` reruns original notebooks 01-04. Use a separate clean working copy for historical reproduction: rerunning them in the preserved extended working copy would rewrite historical output files. Local Jupyter kernel sockets must be allowed. When the checked-in LaTeX sources exist, the builders compile those consolidated materials without rerunning analysis. Legacy Python renderers remain available in the scripts for the original historical workflow.
 
 EDA saves descriptive tables and figures in `outputs/`. Feature preprocessing uses ordered thresholds for Age/Education, nominal one-hot indicators, and training-fold scaling of psychological scores. Every comparable classifier uses five outer / three inner shuffled stratified folds, seeds 42/43, with balanced accuracy for selection and evaluation. Split IDs, inner-search traces, predictions, package versions, hashes and fitted fold pipelines are saved locally under ignored `outputs/` paths. The original source quantification is treated as the released measurement representation; our learned preprocessing and tuning stay inside training folds.
 
@@ -139,8 +139,8 @@ python scripts/run_inference.py
 python scripts/check_extensions.py
 python scripts/summarize_extensions.py
 python scripts/execute_notebooks.py --group extension
-python scripts/build_report.py
-python scripts/build_presentation.py
+python scripts/export_latex.py
+python scripts/build_latex.py --verify-packages
 python scripts/final_review.py
 ```
 
@@ -160,13 +160,25 @@ Logistic UK-to-USA / USA-to-UK BA is 0.6896 / 0.5605 for Cannabis, 0.6051 / 0.56
 
 Deliverables:
 
-- [Final report PDF](reports/ida_final_report.pdf), 34 pages including full additional evidence appendices.
-- [Presentation PDF](presentation/ida_presentation.pdf), 15 timed main slides and twelve Q&A backups.
-- [Speaker notes](presentation/speaker_notes.md), with a proposed four-person split and source attribution.
+- [Final report PDF](reports/ida_final_report.pdf), 38 pages including full evidence appendices; [editable LaTeX](reports/ida_final_report.tex) and [complete source ZIP](reports/ida_final_report_latex.zip).
+- [Presentation PDF](presentation/ida_presentation.pdf), 16 main slides timed to 15 minutes plus 51 supplementary slides for Q&A; [editable Beamer source](presentation/ida_presentation.tex) and [complete source ZIP](presentation/ida_presentation_latex.zip).
+- [Speaker notes](presentation/speaker_notes.md), with per-slide timing and source attribution.
 - [Final review](reports/final_review.md), grading coverage, executed checks and remaining logistical questions.
 - Original [report](reports/original_cannabis/ida_final_report.pdf), [slides](presentation/original_cannabis/ida_presentation.pdf) and review are preserved separately.
 
-The report and deck load the same result tables; edit the builder scripts and regenerate to revise them. Presentation date (December 14 or 17) and named presenter allocation remain unconfirmed. The report deadline is December 20, 2026 at 23:59 through Canvas.
+The report and deck use the same verified result tables. Both are now native LaTeX with bundled figures and table fragments; the white 16:9 Beamer deck uses one large chart per figure slide. No slide image is reused. The previous consolidated PDFs are retained in `reports/pre_latex/` and `presentation/pre_latex/`.
+
+Install **Tectonic** or a TeX distribution providing **latexmk** separately from the Python requirements. To compile and package the current editable sources without running experiments:
+
+```bash
+python scripts/build_latex.py
+# Release check: also compile each extracted ZIP independently.
+python scripts/build_latex.py --verify-packages
+```
+
+The existing `build_report.py` and `build_presentation.py` commands also compile the current LaTeX. Each source ZIP includes every referenced figure/table and its own compilation instructions, and compiles without raw data or Python. `python scripts/export_latex.py` explicitly regenerates the report source, slide tables, figures, supplements and notes from saved verified evidence; it overwrites generated source but leaves the manually maintained main Beamer source intact. Edit `.tex` files directly for document revisions, then compile. These artifact steps fit no models. Both PDFs were rendered and visually reviewed; extracted ZIPs compile independently, with no overfull boxes or undefined references.
+
+Presentation date (December 14 or 17) and named presenter allocation remain unconfirmed. The report deadline is December 20, 2026 at 23:59 through Canvas.
 
 ## License of the data
 

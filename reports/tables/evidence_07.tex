@@ -1,0 +1,18 @@
+\begin{table}[H]\centering
+\caption{Fixed evaluation and model choices}\label{tab:evidence7}
+\fontsize{9.5}{12}\selectfont
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-2\tabcolsep\relax}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\RaggedRight\arraybackslash}p{0.25000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.75000\tablecontentwidth}@{}}
+\toprule
+\textbf{Stage} & \textbf{Procedure and rationale} \\
+\midrule
+Outer estimate & 5 shuffled stratified folds, seed 42. Every primary row is held out once, with 377 test and 1,508 training respondents. \\
+Inner search & 3 shuffled stratified folds, seed 43, only inside outer training. Select settings by BA, refit on outer training, predict its untouched test. \\
+Comparable experiments & Same target/cohort shares exact outer/inner memberships. Different targets/cohorts use the same procedure with necessarily different stratification. \\
+Uncertainty & Arithmetic mean and sample SD of five outer scores. SD is split variability, not a population confidence interval or independent-fold test. \\
+\bottomrule\end{tabular}
+\endgroup
+\end{table}

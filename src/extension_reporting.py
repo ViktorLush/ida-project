@@ -11,21 +11,33 @@ from src.extension_config import TABLES,extension_config
 from src.extension_analysis import load_extension_evidence
 
 
-def build_extension_report():
+def build_extension_report(writer=None):
     """Use generated evidence for all numbers; keep the original PDF archived."""
     e=load_extension_evidence();original=load_evidence();s=styles();story=[];width=A4[0]-96
     targets=extension_config()["targets"]
     dims=pd.read_csv(TABLES/"pca_fold_dimensions.csv")
     paired=pd.read_csv(TABLES/"paired_feature_comparisons.csv")
     recommendations=json.loads((TABLES/"recommendations.json").read_text())
-    def p(value,small=False):story.append(paragraph(value,s["SmallNote" if small else "Body"]))
-    def h(value):story.append(paragraph(value,s["SubIDA"]))
+    def p(value,small=False):
+        if writer is not None:writer.paragraph(value,small)
+        else:story.append(paragraph(value,s["SmallNote" if small else "Body"]))
+    def h(value):
+        if writer is not None:writer.heading(value)
+        else:story.append(paragraph(value,s["SubIDA"]))
     def page(title):
+        if writer is not None:
+            writer.section(title)
+            return
         if story:story.append(PageBreak())
         story.append(paragraph(title,s["HeadingIDA"]))
     def table(headers,rows,fractions,font=9):
+        if writer is not None:
+            writer.table(headers,rows,fractions)
+            return
         story.append(evidence_table(headers,rows,[width*f for f in fractions],font));story.append(Spacer(1,9))
-    def fig(name,height=300,extension=True):story.append(figure(("extensions/" if extension else "")+name,width,height))
+    def fig(name,height=300,extension=True):
+        if writer is not None:writer.figure(name,extension)
+        else:story.append(figure(("extensions/" if extension else "")+name,width,height))
     def group_matrix(name,variants):
         matrix=e[name].pivot(index="variant",columns="target",values="mean_balanced_accuracy")
         table(["Logistic input/criterion",*targets],[[v,*[f'{matrix.loc[v,t]:.4f}' for t in targets]] for v in variants],[.43,.19,.19,.19])
@@ -451,6 +463,8 @@ def build_extension_report():
                 rows.append([model,r.fold,settings,f'{r.balanced_accuracy:.4f}'])
         table(['Family','Outer fold','Inner-selected settings','Outer BA'],rows,[.18,.12,.54,.16],8.2)
         p('These are settings chosen on each outer training set by three-fold inner tuning. No inner score appears as generalisation quality. Full traces for all 107 nested runs remain in generated evidence. Final full-cohort settings are recorded separately and have no new test score.',True)
+    if writer is not None:
+        return writer.finish()
     def footer(canvas,doc):
         canvas.setStrokeColor(TEAL);canvas.line(48,38,A4[0]-48,38)
         canvas.setFillColor(GRAY);canvas.setFont('Helvetica',8)

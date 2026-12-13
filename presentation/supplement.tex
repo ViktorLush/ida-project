@@ -1,0 +1,263 @@
+% Generated supporting frames; no experiments run.
+\appendix
+\begin{frame}{Classifier search: linear and kernel models}
+\begin{itemize}
+\item Logistic: L2 shrinkage; $\alpha\in\{100,10,1,0.1\}$.
+\item RBF SVC: $C\in\{0.1,1,10\}$; $\gamma\in\{\mathrm{scale},0.03,0.1\}$.
+\item $\alpha$: inverse $C$; $C$: penalty strength parameter.
+\item $\gamma$: kernel width parameter; settings chosen inside training.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Classifier search: random forest}
+\begin{itemize}
+\item 200 trees; seed 42.
+\item Maximum depth: 4 or unrestricted.
+\item Minimum leaf size: 2 or 10.
+\item Feature fraction: 0.5 or 1.0; eight settings.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Cannabis: classification errors}
+\input{tables/models_Cannabis}
+\takeaway{Recalls pool held-out predictions; BA is the mean of fold scores.}
+\end{frame}
+
+\begin{frame}{Nicotine: classification errors}
+\input{tables/models_Nicotine}
+\takeaway{Recalls pool held-out predictions; BA is the mean of fold scores.}
+\end{frame}
+
+\begin{frame}{Legalh: classification errors}
+\input{tables/models_Legalh}
+\takeaway{Recalls pool held-out predictions; BA is the mean of fold scores.}
+\end{frame}
+
+\begin{frame}{PCA: Kaiser and Broken Stick}
+\[
+ r_j=\frac{\lambda_j}{\sum_{i=1}^{m}\lambda_i},\qquad
+ b_j=\frac1m\sum_{i=j}^{m}\frac1i
+\]
+\begin{itemize}
+\item $\lambda_j$: decreasing covariance eigenvalues; $m$: active inputs.
+\item $r_j$: normalised variance; $b_j$: Broken Stick expectation.
+\item Kaiser: retain $r_j>1/m$.
+\item Broken Stick: retain leading $r_j\geq b_j$; stop at first failure.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{PCA: Condition Number}
+\[
+  \lambda_j\geq\frac{\lambda_1}{10}
+  \quad\Longleftrightarrow\quad
+  r_j\geq\frac{r_1}{10}
+\]
+\begin{itemize}
+\item $\lambda_1$: largest eigenvalue; $r_j$: unit-sum eigenvalues.
+\item Constant 10 applies to the eigenvalue ratio.
+\item Inclusive lecture convention; PS05 uses strict inequality.
+\item Descriptive dimensions: Kaiser 15; Broken Stick 2; Condition 25.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Cannabis: outer PCA dimensions}
+\input{tables/dimensions_Cannabis}
+\end{frame}
+
+\begin{frame}{Nicotine: outer PCA dimensions}
+\input{tables/dimensions_Nicotine}
+\end{frame}
+
+\begin{frame}{Legalh: outer PCA dimensions}
+\input{tables/dimensions_Legalh}
+\end{frame}
+
+\begin{frame}{Cannabis: UK to USA}
+\input{tables/transfer_UK_Cannabis}
+\takeaway{Source-only fitting; intervals condition on fixed destination predictions.}
+\end{frame}
+
+\begin{frame}{Nicotine: UK to USA}
+\input{tables/transfer_UK_Nicotine}
+\takeaway{Source-only fitting; intervals condition on fixed destination predictions.}
+\end{frame}
+
+\begin{frame}{Legalh: UK to USA}
+\input{tables/transfer_UK_Legalh}
+\takeaway{Source-only fitting; intervals condition on fixed destination predictions.}
+\end{frame}
+
+\begin{frame}{Cannabis: USA to UK}
+\input{tables/transfer_USA_Cannabis}
+\takeaway{Source-only fitting; intervals condition on fixed destination predictions.}
+\end{frame}
+
+\begin{frame}{Nicotine: USA to UK}
+\input{tables/transfer_USA_Nicotine}
+\takeaway{Source-only fitting; intervals condition on fixed destination predictions.}
+\end{frame}
+
+\begin{frame}{Legalh: USA to UK}
+\input{tables/transfer_USA_Legalh}
+\takeaway{Source-only fitting; intervals condition on fixed destination predictions.}
+\end{frame}
+
+\begin{frame}{Cannabis: within-country models}
+\input{tables/within_Cannabis}
+\end{frame}
+
+\begin{frame}{Nicotine: within-country models}
+\input{tables/within_Nicotine}
+\end{frame}
+
+\begin{frame}{Legalh: within-country models}
+\input{tables/within_Legalh}
+\end{frame}
+
+\begin{frame}{Raw psychological scores: geographic control}
+\input{tables/raw_transfer}\takeaway{Source-only logistic models; no destination-calibrated score quantification.}
+\end{frame}
+
+\begin{frame}{Separate statistical inference}
+\begin{itemize}
+\item Ordered inputs and scores: tie-corrected Mann--Whitney tests.
+\item Nominal inputs: 19,999 fixed-margin Monte Carlo draws.
+\item Effects: rank-biserial correlation or Cram\'{e}r's $V$.
+\item Pointwise 95\% intervals: 1,999 stratified bootstrap draws.
+\item Holm: 36 univariate + 36 adjusted attribute tests.
+\item Separate secondary family: 51 coefficient tests.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Multivariable inference representation}
+\begin{itemize}
+\item Outcome-independent grouping: 18 columns including intercept.
+\item Age and Education: four groups each.
+\item Country: UK / USA / other; Ethnicity: White / other recorded.
+\item Gender and seven psychological scores retained.
+\item HC0 covariance; not a recruitment-cluster correction.
+\item Full 34-column ordinary inference withheld under separation.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Adjusted attribute tests (1/2)}
+\input{tables/adjusted_0}
+\end{frame}
+
+\begin{frame}{Adjusted attribute tests (2/2)}
+\input{tables/adjusted_1}
+\end{frame}
+
+\begin{frame}{Univariate sensation-seeking association}
+\input{tables/ss_univariate}
+\end{frame}
+
+\begin{frame}{Semeron sensitivity: RBF SVC}
+\input{tables/semeron_svm}
+\end{frame}
+
+\begin{frame}{Semeron sensitivity: Random forest}
+\input{tables/semeron_forest}
+\end{frame}
+
+\begin{frame}{Cannabis: Logistic learning curve}
+\chart{learning_cannabis_logistic}
+\end{frame}
+
+\begin{frame}{Cannabis: RBF SVC learning curve}
+\chart{learning_cannabis_svm}
+\end{frame}
+
+\begin{frame}{Cannabis: Random forest learning curve}
+\chart{learning_cannabis_forest}
+\end{frame}
+
+\begin{frame}{Nicotine: Logistic learning curve}
+\chart{learning_nicotine_logistic}
+\end{frame}
+
+\begin{frame}{Nicotine: Random forest learning curve}
+\chart{learning_nicotine_forest}
+\end{frame}
+
+\begin{frame}{Legalh: Logistic learning curve}
+\chart{learning_legalh_logistic}
+\end{frame}
+
+\begin{frame}{Legalh: RBF SVC learning curve}
+\chart{learning_legalh_svm}
+\end{frame}
+
+\begin{frame}{Legalh: Random forest learning curve}
+\chart{learning_legalh_forest}
+\end{frame}
+
+\begin{frame}{Cannabis: one-attribute classifiers (1/2)}
+\input{tables/single_0}
+\end{frame}
+
+\begin{frame}{Cannabis: one-attribute classifiers (2/2)}
+\input{tables/single_1}
+\end{frame}
+
+\begin{frame}{Sample distribution: Age}
+\chart{distribution_age}
+\end{frame}
+
+\begin{frame}{Sample distribution: Gender}
+\chart{distribution_gender}
+\end{frame}
+
+\begin{frame}{Sample distribution: Country}
+\chart{distribution_country}
+\end{frame}
+
+\begin{frame}{Sample distribution: Ethnicity}
+\chart{distribution_ethnicity}
+\end{frame}
+
+\begin{frame}{Sample Education categories (1/2)}
+\input{tables/education_0}
+\end{frame}
+
+\begin{frame}{Sample Education categories (2/2)}
+\input{tables/education_1}
+\end{frame}
+
+\begin{frame}{Sample distribution: Nscore}
+\chart{distribution_nscore}
+\end{frame}
+
+\begin{frame}{Sample distribution: Escore}
+\chart{distribution_escore}
+\end{frame}
+
+\begin{frame}{Sample distribution: Oscore}
+\chart{distribution_oscore}
+\end{frame}
+
+\begin{frame}{Sample distribution: Ascore}
+\chart{distribution_ascore}
+\end{frame}
+
+\begin{frame}{Sample distribution: Cscore}
+\chart{distribution_cscore}
+\end{frame}
+
+\begin{frame}{Sample distribution: Impulsivity}
+\chart{distribution_impulsivity}
+\end{frame}
+
+\begin{frame}{Sample distribution: SS}
+\chart{distribution_ss}
+\end{frame}
+
+\begin{frame}{Sources and reproducibility}
+\begin{itemize}
+\item Fehrman, Egan and Mirkes (2019): quantified survey dataset.
+\item DOI: \href{https://doi.org/10.25392/leicester.data.c.4337687.v1}{10.25392/leicester.data.c.4337687.v1}; CC BY 4.0.
+\item Course PCA definition: Lecture 4--3, slide 36.
+\item Saved splits, settings, predictions and audits: repository outputs.
+\item Full effects, intervals, grids and limitations: final report.
+\end{itemize}
+\end{frame}

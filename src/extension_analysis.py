@@ -103,7 +103,7 @@ def refit_recommended(evidence):
     return rows
 
 
-def generate_plots(e):
+def generate_plots(e, save_plot=save_plot):
     """Plot actual measured results with the shared metric and explicit uncertainty."""
     sns.set_theme(style="whitegrid",font_scale=1.05)
     target_order=extension_config()["targets"]
