@@ -4,9 +4,9 @@
 
 This is a final project for the Introduction to Data Analysis (IDA) course, conducted by a team of four students.
 
-The objective is to investigate whether demographic characteristics and personality traits can be used to classify individuals as users or non-users of a selected substance.
+The fixed task is supervised binary classification of past-year drug use. Demographic characteristics and personality traits are the inputs. For one specified substance, each participant is either a user or a non-user, defined on a yearly basis as stated in the next section.
 
-The project must include exploratory data analysis, dimensionality estimation, single-attribute classification, comparison of machine learning methods, and interpretation of the results.
+The report and the presentation are graded on the checklist in **Grading**. Planned analyses (exploratory data analysis, dimensionality estimation, single-attribute classification, and a comparison of machine learning methods) exist to support that checklist.
 
 ## Dataset
 
@@ -58,36 +58,89 @@ python scripts/check_data.py
 
 The README also supports `uv venv --python 3.12` and `uv pip install -r requirements.txt`. The check script writes `outputs/tables/yearly_user_counts.csv`. Inspect existing scripts before modifying them; do not recreate working functionality.
 
-## Problem definition
+## Fixed task
 
-The instructor requires supervised binary classification on a yearly basis:
+The instructor's definition is locked. Do not replace it with another label scheme.
 
-- Non-user (0): CL0, CL1, CL2 — no reported consumption within the last 12 months.
-- User (1): CL3, CL4, CL5, CL6 — reported consumption within the last 12 months.
+> A drug user is defined on a year basis. All participants that used the specified drug during the last year are users, and all other participants are non-users. Study binary classification User / Non-user.
 
-The target is reported past-year consumption, not future consumption, addiction, or a clinical diagnosis.
+Operational labels, stored in `configs/experiment.yaml`:
 
-The specific substance and number of targets have not yet been selected. Cannabis and nicotine are candidates, not confirmed targets. Inspect class distributions and document the choice before proceeding with the main experiments. For multiple substances, define one binary target per substance and evaluate each consistently. Do not use the fictitious control substance as a substantive prediction target. Do not train a seven-class classifier as the primary task.
+| Class | Code | Source levels | Meaning |
+|---|---|---|---|
+| User | 1 | CL3, CL4, CL5, CL6 | Reported use of the specified drug during the last year |
+| Non-user | 0 | CL0, CL1, CL2 | No reported use of that drug during the last year |
 
-Original labels describe recency: CL0 never, CL1 over ten years ago, CL2 within ten years but not the last year, CL3 within the last year, CL4 within the last month, CL5 within the last week, CL6 within the last day. The original Fehrman documentation uses CL0–CL1 vs CL2–CL6; this is NOT the instructor's definition.
+Source recency codes: CL0 never, CL1 over ten years ago, CL2 within ten years but not the last year, CL3 within the last year, CL4 within the last month, CL5 within the last week, CL6 within the last day. CL3–CL6 all count as use during the last year. CL0–CL2 all count as non-use during the last year.
+
+The target is reported consumption in the last 12 months. It is not future consumption, addiction, or a clinical diagnosis. The primary task is this binary label. A seven-class recency classifier is not the primary task. The Fehrman documentation split (CL0–CL1 versus CL2–CL6) is a different published definition and must not be used.
+
+The substance is not chosen yet. Cannabis and nicotine are candidates, not confirmed targets. If several substances remain plausible after exploratory analysis, select the target then and explain the choice in a few sentences. For more than one substance, define one binary target per substance with the same yearly rule and evaluate each the same way. Semeron is a fictitious control substance and is not a prediction target.
+
+Inputs are the demographic and psychological attributes listed above. `ID` is not a predictor. Other substance-response columns are not input features for the primary task.
+
+## Grading
+
+The instructor grades the report and the presentation. Every item below must appear in both, at the depth each format allows. Structure and clarity of the report and of the presentation are graded as well. Write each transformation, metric, and model choice with an explicit reason tied to this dataset or to the stated problem.
+
+### 1. Problem statement
+
+State the data-science problem, why it matters, and how a machine learning model could help (for example by reducing cost, improving quality, or supporting a research question).
+
+The write-up must name the yearly User / Non-user task, the chosen substance once it is selected, and the inputs (demographics and personality traits). Claim only an association that classification can estimate. Do not claim that the model causes behaviour change, diagnoses a person, or is safe for an individual high-stakes decision.
+
+### 2. Dataset preparation
+
+Prepare the table and explain the reason for every change:
+
+- Encode categorical variables. Age and Education are ordered. Gender, Country, and Ethnicity are nominal. Numeric category codes are not distances unless that choice is justified.
+- Handle missing values. The quantified file has none in the initial checks; say so, and describe any later missingness the same way.
+- Add new features only when there is a concrete reason they may help. If none are added, say why the original attributes are enough.
+- Build the target with the yearly rule above: User = CL3–CL6, Non-user = CL0–CL2. Document the substance column, the class counts, and any row exclusions (including the undecided Semeron cases).
+
+Keep raw files unchanged. Fit learned preprocessing inside training folds.
+
+### 3. Exploratory analysis
+
+Explore the data with Matplotlib and/or Seaborn. Look for patterns that can make the classification more accurate or that can guide model and hyperparameter choices. If a pattern implies another preprocessing step, do that step and explain why. If several substances are still possible targets, select after this analysis and explain the choice in a few sentences.
+
+Plots and comments must cover class balance, the distributions of the inputs, and relationships that matter for User versus Non-user.
+
+### 4. Validation, model, and hyperparameters
+
+Before comparing models, fix one cross-validation procedure and one quality measure, and justify both from this data (class balance, what a false user or false non-user would mean, and the fact that this is one survey sample).
+
+Choose a reasonable classifier, search for a good set of hyperparameters, and estimate prediction quality with that same cross-validation procedure. Keep hyperparameter selection and learned preprocessing inside the training side of each split. Report the chosen settings and the cross-validated estimate, not a score from data that was used to tune the model.
+
+The project plan also compares at least three distinct classification methods, plus a simple baseline where it is useful, and evaluates each original input attribute on its own under the same protocol. Those comparisons use this same validation setup. Dimensionality estimation (Kaiser rule, Broken Stick rule, and condition number with constant 10) is part of the planned analysis; a separate experiment that classifies with and without PCA is optional.
+
+### 5. Results and conclusion
+
+Discuss what the experiments show, including useful findings and limits of the runs. Say whether the model addresses the problem stated at the start, where it could apply in a real setting, and what impact is plausible in this domain. Keep the impact statement tied to the measured quality and to the survey design. Do not turn an association into a causal or clinical claim.
+
+### 6. Structure and clarity
+
+The report (PDF) and the presentation (15 minutes plus 5 minutes of questions) are also graded on structure and clarity. Use one target definition, one validation procedure, and one set of numbers across the text, the slides, the tables, and the code.
 
 ## Required project stages
 
-1. Problem statement and motivation: explain the question, importance and possible research benefit.
-2. Dataset description and preprocessing: verify schema, missingness and duplicates; justify exclusions, categorical encoding, scaling, target transformation and any feature engineering.
-3. Exploratory data analysis (EDA): use Matplotlib and/or Seaborn to examine class balance, distributions, feature relationships and meaningful patterns; interpret findings and justify changes.
-4. PCA and linear dimensionality estimation: report Kaiser rule, Broken Stick rule and condition number with constant 10. Document the input representation, scaling, eigenvalues, precise criterion conventions and resulting dimensions. Verify the condition-number convention against course materials when available.
-5. Evaluation methodology: establish a common, justified cross-validation procedure and metrics before comparing classifiers; keep tuning and learned preprocessing inside training folds.
-6. One-attribute classifiers: evaluate each original input attribute separately (all encoded columns belonging to that attribute together) under the same evaluation protocol; compare and interpret performance.
-7. Machine learning models: compare at least three distinct classification methods, with an appropriate baseline where useful.
-8. Hyperparameter tuning: justify search spaces and selection procedures, avoiding optimistic evaluation of tuned models.
-9. Model comparison and error analysis: report comparable metrics, variability where appropriate, and useful error diagnostics; discuss findings.
-10. Final recommendation: identify the preferred model and informative features, explain whether the task is solved, assess potential domain benefit and limitations without claiming causality.
-11. Report: prepare a clear, coherent PDF covering all required analyses, methods and conclusions.
-12. Presentation: prepare slides for the 15-minute group presentation and 5-minute Q&A.
-13. Final review: check reproducibility, consistency of figures and results, citations, and compliance with requirements.
+These stages produce the graded report and presentation. Stages 1–3 and 5–10 fill grading items 1–5. Stages 11–13 fill grading item 6. Stage 4 is planned dimensionality analysis inside that same report.
 
-The PCA experiment comparing classification with and without dimensionality reduction is optional, not an instructor requirement. Model choices, metrics, evaluation protocol and final targets must be justified rather than assumed.
+1. Problem statement and motivation: grading item 1. State the yearly User / Non-user question, why it matters, and how a model could help.
+2. Dataset description and preprocessing: grading item 2. Verify schema, missingness and duplicates; justify exclusions, categorical encoding, scaling, the yearly target transformation and any feature engineering.
+3. Exploratory data analysis (EDA): grading item 3. Use Matplotlib and/or Seaborn to examine class balance, distributions, feature relationships and meaningful patterns; interpret findings and justify any further preprocessing. Select the substance here if it is still open, with a short explanation.
+4. PCA and linear dimensionality estimation: report Kaiser rule, Broken Stick rule and condition number with constant 10. Document the input representation, scaling, eigenvalues, precise criterion conventions and resulting dimensions. Verify the condition-number convention against course materials when available.
+5. Evaluation methodology: grading item 4. Establish one justified cross-validation procedure and one quality measure before comparing classifiers; keep tuning and learned preprocessing inside training folds.
+6. One-attribute classifiers: grading item 4. Evaluate each original input attribute separately (all encoded columns belonging to that attribute together) under that same protocol; compare and interpret performance.
+7. Machine learning models: grading item 4. Compare at least three distinct classification methods, with an appropriate baseline where useful.
+8. Hyperparameter tuning: grading item 4. Justify search spaces and selection procedures. Estimate quality with the cross-validation procedure, not on data used to tune the model.
+9. Model comparison and error analysis: grading item 5. Report comparable metrics, variability where appropriate, and useful error diagnostics; discuss findings.
+10. Final recommendation: grading item 5. Identify the preferred model and informative features, explain whether the stated problem is solved, and assess plausible domain impact without claiming causality.
+11. Report: grading item 6. Prepare a clear, coherent PDF covering every grading item.
+12. Presentation: grading item 6. Prepare slides for the 15-minute group presentation and 5-minute Q&A, using the same definitions and numbers as the report.
+13. Final review: grading item 6. Check reproducibility, consistency of figures and results, citations, and coverage of the grading checklist.
+
+The PCA experiment comparing classification with and without dimensionality reduction is optional. Model choices, the quality measure, the cross-validation procedure and the final substance must be justified in the report and the slides.
 
 ## Working principles
 
@@ -169,7 +222,7 @@ Module responsibilities (use existing equivalent modules if present):
 
 ## Team workflow and agent behavior
 
-- Four contributors share one schema, target definition and evaluation protocol. Each contributor owns their analysis, code, report section and presentation slides.
+- Four contributors share one schema, the yearly User / Non-user definition, the grading checklist, and one evaluation protocol. Each contributor owns their analysis, code, report section and presentation slides.
 - Suggested division: (1) data and EDA; (2) PCA and report integration; (3) validation, one-attribute classifiers and one full model; (4) remaining models, comparison and conclusions. Presentation assembly can be assigned to contributor 1. This is a proposed allocation, not a confirmed team assignment.
 - Read existing `AGENTS.md`, `README.md`, source files and outputs before making changes. Preserve working code and user changes; prefer focused edits over rewrites.
 - Work on the requested stage only, document decisions and update README when commands or verified findings change. Report actual executed checks and blockers; never invent metrics or claim unrun experiments.

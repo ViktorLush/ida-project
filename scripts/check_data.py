@@ -67,6 +67,7 @@ def run_checks() -> dict:
     duplicate_rows = int(frame.duplicated().sum())
     duplicate_ids = int(frame[ID_COL].duplicated().sum())
     duplicate_feature_rows = int(frame.drop(columns=[ID_COL]).duplicated().sum())
+    duplicate_predictor_rows = int(frame[INPUT_COLS].duplicated().sum())
     if duplicate_rows:
         issues.append(f"Found {duplicate_rows} duplicate rows")
     if duplicate_ids:
@@ -92,8 +93,8 @@ def run_checks() -> dict:
         )
     semer_any_use = int((frame[FICTITIOUS_SUBSTANCE_COL] != "CL0").sum())
     notes.append(
-        f"{semer_any_use} respondents report some Semeron use. Exclusion of these "
-        "rows is undecided; see configs/experiment.yaml."
+        f"{semer_any_use} respondents report some Semeron use. See "
+        "configs/experiment.yaml for primary inclusion and sensitivity rules."
     )
 
     if list(original.columns) != EXPECTED_COLUMNS:
@@ -177,6 +178,7 @@ def run_checks() -> dict:
         "duplicate_rows": duplicate_rows,
         "duplicate_ids": duplicate_ids,
         "duplicate_feature_rows": duplicate_feature_rows,
+        "duplicate_predictor_rows": duplicate_predictor_rows,
         "id_min": id_min,
         "id_max": id_max,
         "n_unique_ids": int(frame[ID_COL].nunique()),

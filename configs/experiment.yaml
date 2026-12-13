@@ -11,11 +11,51 @@ target:
   definition: yearly
   nonuser_levels: [CL0, CL1, CL2]
   user_levels: [CL3, CL4, CL5, CL6]
-  # Not selected. Cannabis and nicotine are candidates only.
+  # Selected after Stage 3 EDA; see reports/stage_03_eda.md.
   candidates: [Cannabis, Nicotine]
-  selected: []
+  selected: [Cannabis]
+  selection_reason: Closest yearly class balance with interpretable demographic and personality associations.
 
 # Collection notes already dropped 166 inattentive cases, including nine Semeron
-# endorsers. Eight Semeron reports remain. Exclusion is undecided.
+# endorsers. Retain all released respondents in the primary analysis because
+# endorsement alone does not establish which responses are invalid. Repeat the
+# preferred model after excluding all eight as a predeclared sensitivity check.
 semeron:
-  exclude_any_use: null
+  exclude_any_use: false
+  sensitivity_exclude_any_use: true
+
+# Descriptive PCA only; never reused as fitted classifier preprocessing.
+pca:
+  representation: standardized_all_encoded_inputs
+  covariance_ddof: 1
+  kaiser_threshold: 1.0
+  broken_stick: leading_consecutive
+  broken_stick_boundary: greater_or_equal
+  condition_constant: 10.0
+  condition_convention: covariance_eigenvalue_ratio
+  condition_course_verified: true
+  course_reference: ../course-materials/slides/Lecture_4-3.pdf, slide 36 of 74
+
+evaluation:
+  outer_folds: 5
+  inner_folds: 3
+  shuffle: true
+  inner_seed: 43
+  scoring: balanced_accuracy
+  n_jobs: 1
+  # Never tune the operating threshold on held-out predictions.
+  threshold: estimator_default
+
+models:
+  logistic:
+    # alpha is inverse C in scikit-learn 1.10. Start with stronger shrinkage.
+    alpha: [100.0, 10.0, 1.0, 0.1]
+    max_iter: 2000
+  svm:
+    C: [0.1, 1.0, 10.0]
+    gamma: [scale, 0.03, 0.1]
+  forest:
+    n_estimators: 200
+    max_depth: [4, null]
+    min_samples_leaf: [2, 10]
+    max_features: [0.5, 1.0]

@@ -22,3 +22,5 @@ outputs/tables/*
 !outputs/tables/yearly_user_counts.csv
 outputs/figures/*
 !outputs/figures/.gitkeep
+outputs/models/
+tmp/
