@@ -1,0 +1,22 @@
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-10\tabcolsep\relax}
+\fontsize{9.5}{12}\selectfont
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.19000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.19000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.12000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.15000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.15000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.20000\tablecontentwidth}@{}}
+\caption{All transfer tests}\\
+\toprule
+\textbf{Direction} & \textbf{Family} & \textbf{BA} & \textbf{User recall} & \textbf{Non-user recall} & \textbf{95\% interval} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Direction} & \textbf{Family} & \textbf{BA} & \textbf{User recall} & \textbf{Non-user recall} & \textbf{95\% interval} \\
+\midrule\endhead
+\bottomrule\endfoot
+\bottomrule\endlastfoot
+UK to USA & Logistic & 0.5736 & 0.2944 & 0.8528 & [0.537, 0.611] \\
+UK to USA & RBF SVC & 0.5466 & 0.2487 & 0.8444 & [0.512, 0.582] \\
+UK to USA & Random forest & 0.5510 & 0.2132 & 0.8889 & [0.520, 0.583] \\
+USA to UK & Logistic & 0.5743 & 0.2121 & 0.9364 & [0.540, 0.611] \\
+USA to UK & RBF SVC & 0.5695 & 0.3485 & 0.7906 & [0.526, 0.610] \\
+USA to UK & Random forest & 0.5587 & 0.1667 & 0.9507 & [0.528, 0.592] \\
+\end{longtable}
+\endgroup

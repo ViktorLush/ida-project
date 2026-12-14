@@ -1,0 +1,12 @@
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-2\tabcolsep\relax}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\RaggedRight\arraybackslash}p{0.50000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.50000\tablecontentwidth}@{}}
+\toprule
+\textbf{Analysis} & \textbf{Attributes} \\
+\midrule
+Adjusted tests, Holm p \textless{} 0.05 & Age, Gender, Country, Nscore, Escore, Ascore, SS \\
+Top three permutation drops, RBF SVC & Age, Country, Impulsivity \\
+\bottomrule\end{tabular}
+\endgroup

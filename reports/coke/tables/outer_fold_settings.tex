@@ -1,0 +1,31 @@
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-6\tabcolsep\relax}
+\fontsize{9.5}{12}\selectfont
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.24000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.11000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.48000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.17000\tablecontentwidth}@{}}
+\caption{Outer fold settings}\\
+\toprule
+\textbf{Family} & \textbf{Fold} & \textbf{Chosen settings} & \textbf{Outer BA} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Family} & \textbf{Fold} & \textbf{Chosen settings} & \textbf{Outer BA} \\
+\midrule\endhead
+\bottomrule\endfoot
+\bottomrule\endlastfoot
+Logistic & 1 & alpha=0.1 & 0.5633 \\
+Logistic & 2 & alpha=0.1 & 0.6036 \\
+Logistic & 3 & alpha=0.1 & 0.5753 \\
+Logistic & 4 & alpha=0.1 & 0.6121 \\
+Logistic & 5 & alpha=0.1 & 0.5790 \\
+RBF SVC & 1 & C=10.0, gamma=0.1 & 0.6016 \\
+RBF SVC & 2 & C=10.0, gamma=0.1 & 0.5954 \\
+RBF SVC & 3 & C=10.0, gamma=scale & 0.6175 \\
+RBF SVC & 4 & C=10.0, gamma=0.1 & 0.6095 \\
+RBF SVC & 5 & C=10.0, gamma=0.1 & 0.6274 \\
+Random forest & 1 & max\_\allowbreak{}depth=None, max\_\allowbreak{}features=1.0, min\_\allowbreak{}samples\_\allowbreak{}leaf=2 & 0.5772 \\
+Random forest & 2 & max\_\allowbreak{}depth=None, max\_\allowbreak{}features=0.5, min\_\allowbreak{}samples\_\allowbreak{}leaf=2 & 0.5967 \\
+Random forest & 3 & max\_\allowbreak{}depth=None, max\_\allowbreak{}features=0.5, min\_\allowbreak{}samples\_\allowbreak{}leaf=2 & 0.5778 \\
+Random forest & 4 & max\_\allowbreak{}depth=None, max\_\allowbreak{}features=1.0, min\_\allowbreak{}samples\_\allowbreak{}leaf=10 & 0.6070 \\
+Random forest & 5 & max\_\allowbreak{}depth=None, max\_\allowbreak{}features=0.5, min\_\allowbreak{}samples\_\allowbreak{}leaf=2 & 0.5867 \\
+\end{longtable}
+\endgroup

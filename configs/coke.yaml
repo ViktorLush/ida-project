@@ -1,0 +1,6 @@
+# Override the exploratory extension cohort, retaining its experiment settings.
+targets: [Coke]
+balance_ranking: requested_target
+inference:
+  primary_family: all_24_univariate_and_multivariable_attribute_tests
+  secondary_family: all_17_nonintercept_coefficient_tests_for_coke

@@ -1,0 +1,28 @@
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-12\tabcolsep\relax}
+\fontsize{9.5}{12}\selectfont
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.15000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.13000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.11000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.18000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.13000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.15000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.15000\tablecontentwidth}@{}}
+\caption{Attribute tests}\\
+\toprule
+\textbf{Attribute} & \textbf{Effect type} & \textbf{Estimate} & \textbf{95\% interval} & \textbf{Raw p} & \textbf{Univariate Holm p} & \textbf{Adjusted Holm p} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Attribute} & \textbf{Effect type} & \textbf{Estimate} & \textbf{95\% interval} & \textbf{Raw p} & \textbf{Univariate Holm p} & \textbf{Adjusted Holm p} \\
+\midrule\endhead
+\bottomrule\endfoot
+\bottomrule\endlastfoot
+Age & Rank-biserial & -0.373 & [-0.421, -0.322] & 2e-33 & 4.5e-32 & 2.3e-08 \\
+Gender & V & 0.159 & [0.117, 0.203] & 5e-05 & 0.0007 & 0.011 \\
+Education & Rank-biserial & -0.154 & [-0.216, -0.098] & 8.7e-07 & 1.4e-05 & 1 \\
+Country & V & 0.261 & [0.226, 0.309] & 5e-05 & 0.0007 & 0.0025 \\
+Ethnicity & V & 0.105 & [0.076, 0.163] & 0.0031 & 0.024 & 1 \\
+Nscore & Rank-biserial & 0.160 & [0.098, 0.223] & 6.1e-07 & 1e-05 & 0.024 \\
+Escore & Rank-biserial & 0.065 & [-0.000, 0.130] & 0.043 & 0.26 & 0.0086 \\
+Oscore & Rank-biserial & 0.205 & [0.143, 0.268] & 1.4e-10 & 2.6e-09 & 1 \\
+Ascore & Rank-biserial & -0.218 & [-0.277, -0.153] & 1e-11 & 2.1e-10 & 0.024 \\
+Cscore & Rank-biserial & -0.246 & [-0.304, -0.186] & 1.4e-14 & 2.9e-13 & 0.4 \\
+Impulsivity & Rank-biserial & 0.310 & [0.253, 0.365] & 1.5e-22 & 3.3e-21 & 1 \\
+SS & Rank-biserial & 0.423 & [0.369, 0.477] & 2.7e-40 & 6.6e-39 & 0.00023 \\
+\end{longtable}
+\endgroup

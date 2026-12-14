@@ -180,6 +180,20 @@ The existing `build_report.py` and `build_presentation.py` commands also compile
 
 Presentation date (December 14 or 17) and named presenter allocation remain unconfirmed. The report deadline is December 20, 2026 at 23:59 through Canvas.
 
+## Cocaine target
+
+`Coke` is the documented cocaine column. With the yearly label, 417 of 1,885 respondents are Users (22.12%). Coke ranks eighth of 18 real targets by class balance. RBF SVC has the highest observed nested mean balanced accuracy (0.6103, fold SD 0.0127) and identifies 33.6% of Users in pooled held-out predictions. The analysis is exploratory and uses the same survey.
+
+With the original checked data and result artifacts available, run:
+
+```bash
+python scripts/run_coke.py
+python scripts/export_coke.py
+python scripts/build_latex.py --profile coke --verify-packages
+```
+
+This profile shares the existing labels, model grids and cross-validation settings. Coke evidence is saved under `outputs/tables/extensions/coke/`. The [executed Coke notebook](notebooks/coke_analysis.ipynb) displays the saved evidence. The [report PDF](reports/coke/coke_report.pdf) and [report source ZIP](reports/coke/coke_report_latex.zip) contain the detailed results. The [presentation PDF](presentation/coke/coke_presentation.pdf), [Beamer source ZIP](presentation/coke/coke_presentation_latex.zip) and [speaker notes](presentation/coke/speaker_notes.md) support a 15-minute talk and five minutes of Q&A. See the [experiment and materials review](reports/coke/final_review.md).
+
 ## License of the data
 
 The Figshare files are published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They are still kept out of git so the Figshare/UCI copies remain the source of truth and teammates retrieve the same checksummed files.

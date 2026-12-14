@@ -1,0 +1,18 @@
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-2\tabcolsep\relax}
+\fontsize{9.5}{12}\selectfont
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.50000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.50000\tablecontentwidth}@{}}
+\caption{Association and prediction}\\
+\toprule
+\textbf{Analysis} & \textbf{Attributes} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Analysis} & \textbf{Attributes} \\
+\midrule\endhead
+\bottomrule\endfoot
+\bottomrule\endlastfoot
+Adjusted tests, Holm p \textless{} 0.05 & Age, Gender, Country, Nscore, Escore, Ascore, SS \\
+Top three permutation drops, RBF SVC & Age, Country, Impulsivity \\
+\end{longtable}
+\endgroup

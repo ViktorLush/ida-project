@@ -42,13 +42,19 @@ def input_files(source):
     return sorted(seen)
 
 
-def compile_document(kind):
+def document_paths(kind, profile):
+    folder = PROJECT_ROOT / ('reports' if kind == 'report' else 'presentation')
+    if profile:
+        return folder / profile, f'{profile}_{kind}'
+    return folder, 'ida_final_report' if kind == 'report' else 'ida_presentation'
+
+
+def compile_document(kind, profile=None):
     """Use Tectonic or latexmk; retain complete logs in ignored build directories."""
-    folder=PROJECT_ROOT/('reports' if kind=='report' else 'presentation')
-    stem='ida_final_report' if kind=='report' else 'ida_presentation'
+    folder, stem = document_paths(kind, profile)
     source=folder/f'{stem}.tex'
     dependencies=input_files(source)
-    build=PROJECT_ROOT/'tmp/latex'/kind;build.mkdir(parents=True,exist_ok=True)
+    build=PROJECT_ROOT/'tmp/latex'/(profile or '')/kind;build.mkdir(parents=True,exist_ok=True)
     environment=os.environ.copy()
     if shutil.which('tectonic'):
         cache=PROJECT_ROOT/'tmp/tectonic-cache'
@@ -85,11 +91,10 @@ def compile_document(kind):
     return metadata
 
 
-def verify_source_package(kind):
+def verify_source_package(kind, profile=None):
     """Compile an extracted ZIP with no repository data or Python imports."""
-    folder=PROJECT_ROOT/('reports' if kind=='report' else 'presentation')
-    stem='ida_final_report' if kind=='report' else 'ida_presentation'
-    destination=PROJECT_ROOT/'tmp/latex/standalone'/kind
+    folder, stem = document_paths(kind, profile)
+    destination=PROJECT_ROOT/'tmp/latex/standalone'/(profile or '')/kind
     if destination.exists():shutil.rmtree(destination)
     destination.mkdir(parents=True)
     with zipfile.ZipFile(folder/f'{stem}_latex.zip') as archive:
@@ -118,9 +123,10 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--target',choices=['all','report','presentation'],default='all')
     parser.add_argument('--verify-packages',action='store_true',help='Also compile each extracted standalone source ZIP')
+    parser.add_argument('--profile', choices=['coke'], help='Build the target-specific materials')
     arguments=parser.parse_args()
     target=arguments.target
     for kind in ['report','presentation']:
         if target in ['all',kind]:
-            compile_document(kind)
-            if arguments.verify_packages:verify_source_package(kind)
+            compile_document(kind, arguments.profile)
+            if arguments.verify_packages:verify_source_package(kind, arguments.profile)

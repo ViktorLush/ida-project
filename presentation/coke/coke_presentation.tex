@@ -1,0 +1,186 @@
+\documentclass[aspectratio=169,12pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,graphicx,booktabs,array,ragged2e}
+\definecolor{ink}{HTML}{102A43}
+\definecolor{accent}{HTML}{087F75}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=ink,bg=white}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamerfont{footline}{size=\normalsize}
+\setbeamerfont{itemize/enumerate body}{size=\normalsize}
+\setbeamerfont{itemize/enumerate subbody}{size=\normalsize}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{footline}{\hfill\insertframenumber\hspace{5mm}\vspace{2mm}}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\setlength{\parskip}{5pt}
+\newlength{\tablecontentwidth}
+\graphicspath{{figures/}}
+\hypersetup{pdftitle={Past-year cocaine use: IDA final presentation},pdfauthor={IDA project team}}
+\newcommand{\chart}[1]{{\centering\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{figures/#1.pdf}\par}}
+\newcommand{\takeaway}[1]{\par\medskip #1\par}
+\begin{document}
+\begin{frame}{Past-year cocaine use}
+\begin{itemize}
+\item Coke is the source column for cocaine.
+\item Use 12 demographic and psychological attributes to classify survey responses.
+\item User = CL3--CL6. Non-user = CL0--CL2.
+\item Objective: assess associations for questionnaire research.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Yearly class balance}
+\begin{tabular}{@{}lrr@{}}
+    \toprule Class & Respondents & Proportion \\\midrule
+    User & 417 & 22.12\% \\
+    Non-user & 1,468 & 77.88\% \\\bottomrule
+    \end{tabular}\takeaway{Coke ranks 8 of 18 real targets by class balance.}
+\end{frame}
+
+\begin{frame}{Input preparation}
+\begin{itemize}
+\item Age and Education use ordered thresholds.
+\item Gender, Country and Ethnicity use one-hot indicators.
+\item Seven psychological scores are scaled inside folds.
+\item No missing values, duplicate IDs or duplicate input profiles.
+\item Exclude IDs and all substance responses from predictors.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Age and yearly cocaine use}
+\chart{age_rates}\takeaway{95\% Wilson intervals describe sample proportions.}
+\end{frame}
+
+\begin{frame}{Nested evaluation}
+\begin{itemize}
+\item Five shuffled stratified outer folds, seed 42.
+\item Three shuffled stratified inner folds, seed 43.
+\item 1,508 training and 377 held-out respondents per outer fold.
+\item Tune and fit all learned transforms within training.
+\item Balanced accuracy averages User and Non-user recall.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Classifier comparison}
+\input{tables/model_comparison}\takeaway{Mean outer balanced accuracy (fold SD). Recalls pool held-out predictions.}
+\end{frame}
+
+\begin{frame}{Predictive feature importance}
+\chart{importance}\takeaway{RBF SVC held-out permutation. Error bars show fold SD.}
+\end{frame}
+
+\begin{frame}{Feature groups}
+\input{tables/feature_groups}\takeaway{The four-attribute subset is selected within training by mutual information.}
+\end{frame}
+
+\begin{frame}{Training sample size}
+\chart{learning_svm}\takeaway{The shading shows held-out fold SD.}
+\end{frame}
+
+\begin{frame}{Classification with PCA}
+\input{tables/pca_comparison}\takeaway{Logistic runs share the same training-only scaling control.}
+\end{frame}
+
+\begin{frame}{Geographic transfer}
+\input{tables/logistic_transfer}\takeaway{Fit logistic in the source country. Score the whole destination.}
+\end{frame}
+
+\begin{frame}{Association and predictive importance}
+\input{tables/association_and_prediction}\takeaway{Joint Holm correction across 24 attribute tests.}
+\end{frame}
+
+\begin{frame}{Semeron sensitivity}
+\input{tables/semeron_sensitivity}\takeaway{Exclusion removes eight respondents and changes stratified folds.}
+\end{frame}
+
+\begin{frame}{Research conclusions}
+\begin{itemize}
+\item RBF SVC leads at 0.6103 mean balanced accuracy.
+\item Pooled User recall is 33.6\%.
+\item Combined inputs lead the logistic ablations.
+\item Both source-only geographic tests have weak User recall.
+\item Exploratory survey evidence. Independent validation remains open.
+\end{itemize}
+\end{frame}
+
+\appendix
+
+\begin{frame}{Balanced accuracy}
+\[
+        \mathrm{BA}=\tfrac12\left(\frac{TP}{TP+FN}+\frac{TN}{TN+FP}\right)
+        \]
+        \begin{itemize}
+        \item $TP$: correctly classified Users.
+        \item $TN$: correctly classified Non-users.
+        \item $FN$: missed Users.
+        \item $FP$: Non-users classified as Users.
+        \end{itemize}
+\end{frame}
+
+\begin{frame}{One original attribute at a time}
+\chart{single_attributes}
+\end{frame}
+
+\begin{frame}{Country and yearly cocaine use}
+\chart{country_rates}
+\end{frame}
+
+\begin{frame}{Training sample size for Logistic}
+\chart{learning_logistic}
+\end{frame}
+
+\begin{frame}{Training sample size for Random forest}
+\chart{learning_forest}
+\end{frame}
+
+\begin{frame}{PCA cutoffs}
+\[
+        r_j=\frac{\lambda_j}{\sum_{i=1}^{m}\lambda_i},\qquad
+        b_j=\frac{1}{m}\sum_{i=j}^{m}\frac{1}{i}
+        \]
+        \begin{itemize}
+        \item $\lambda_j$: decreasing eigenvalues. $m$: active columns.
+        \item $r_j$: variance fraction. $b_j$: Broken Stick expectation.
+        \item Kaiser: $r_j>1/m$. Broken Stick: leading $r_j\ge b_j$.
+        \item Condition Number: $\lambda_j\ge \lambda_1/10$.
+        \end{itemize}
+\end{frame}
+
+\begin{frame}{Within-country nested evaluation}
+\input{tables/within_country}
+\end{frame}
+
+\begin{frame}{Geographic control with raw scores}
+\input{tables/raw_score_transfer}
+\end{frame}
+
+\begin{frame}{Statistical tests}
+\begin{itemize}
+\item Ordered levels and scores use Mann--Whitney tests.
+\item Nominal levels use fixed-margin Monte Carlo tests.
+\item Effects use rank-biserial correlation or Cramer's V.
+\item Grouped logistic uses HC0 block Wald tests.
+\item Separate Holm correction covers 17 coefficient tests.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Model settings searched}
+\begin{itemize}
+\item Logistic L2 alpha: 100, 10, 1, 0.1.
+\item RBF SVC C: 0.1, 1, 10. Gamma: scale, 0.03, 0.1.
+\item Random forest: 200 trees, depth 4 or unrestricted.
+\item Leaf size: 2 or 10. Feature fraction: 0.5 or 1.0.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Data and course sources}
+\begin{itemize}
+\item Fehrman, Egan and Mirkes (2019), University of Leicester.
+\item DOI 10.25392/leicester.data.c.4337687.v1. CC BY 4.0.
+\item PCA rules from Lecture 4--3, slide 36.
+\item Complete effects, errors and provenance in the cocaine report.
+\end{itemize}
+\end{frame}
+\end{document}

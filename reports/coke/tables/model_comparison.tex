@@ -1,0 +1,20 @@
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-6\tabcolsep\relax}
+\fontsize{9.5}{12}\selectfont
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.26000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.26000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.23000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.25000\tablecontentwidth}@{}}
+\caption{Model comparison}\\
+\toprule
+\textbf{Family} & \textbf{Mean BA (SD)} & \textbf{User recall} & \textbf{Non-user recall} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Family} & \textbf{Mean BA (SD)} & \textbf{User recall} & \textbf{Non-user recall} \\
+\midrule\endhead
+\bottomrule\endfoot
+\bottomrule\endlastfoot
+Logistic & 0.5867 (0.0204) & 0.2374 & 0.9360 \\
+RBF SVC & 0.6103 (0.0127) & 0.3357 & 0.8849 \\
+Random forest & 0.5891 (0.0128) & 0.2422 & 0.9360 \\
+Majority & 0.5000 (0.0000) & 0.0000 & 1.0000 \\
+\end{longtable}
+\endgroup

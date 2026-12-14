@@ -188,7 +188,8 @@ def run_inference():
         print(f"Completed full-sample exploratory inference: {target}",flush=True)
     tests = pd.DataFrame(univariate+adjusted)
     reject,corrected,_,_ = multipletests(tests.p_value,alpha=extension_config()["inference"]["alpha"],method="holm")
-    tests["p_holm_72"] = corrected;tests["reject_holm_72"] = reject
+    tests[f"p_holm_{len(tests)}"] = corrected
+    tests[f"reject_holm_{len(tests)}"] = reject
     tests.to_csv(TABLES/"attribute_inference.csv",index=False)
     tests.query('analysis == "univariate"').to_csv(TABLES/"univariate_inference.csv",index=False)
     tests.query('analysis == "multivariable"').to_csv(TABLES/"multivariable_attribute_inference.csv",index=False)

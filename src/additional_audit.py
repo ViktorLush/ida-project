@@ -94,7 +94,10 @@ def run_additional_audit():
     response_mismatches = int(raw[SUBSTANCE_COLS].ne(original[SUBSTANCE_COLS]).to_numpy().sum())
     if response_mismatches:issues.append("Original and quantified recency labels disagree")
     ranking = balance_ranking(raw)
-    assert ranking.target.head(3).tolist()==extension_config()["targets"]
+    cfg = extension_config()
+    assert set(cfg["targets"]).issubset(ranking.target)
+    if cfg["balance_ranking"] == "absolute_distance_from_half":
+        assert ranking.target.head(len(cfg["targets"])).tolist() == cfg["targets"]
     ranking.to_csv(TABLES/"balance_ranking.csv",index=False)
     pd.DataFrame(results).to_csv(TABLES/"value_audit.csv",index=False)
     (TABLES/"documented_score_maps.json").write_text(json.dumps(maps,indent=2)+'\n')
