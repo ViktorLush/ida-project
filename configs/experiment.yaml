@@ -11,10 +11,7 @@ target:
   definition: yearly
   nonuser_levels: [CL0, CL1, CL2]
   user_levels: [CL3, CL4, CL5, CL6]
-  # Selected after Stage 3 EDA; see reports/stage_03_eda.md.
-  candidates: [Cannabis, Nicotine]
-  selected: [Cannabis]
-  selection_reason: Closest yearly class balance with interpretable demographic and personality associations.
+  selected: [Coke]
 
 # Collection notes already dropped 166 inattentive cases, including nine Semeron
 # endorsers. Retain all released respondents in the primary analysis because

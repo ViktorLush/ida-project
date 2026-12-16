@@ -4,8 +4,11 @@ from __future__ import annotations
 import json
 import shutil
 
+import numpy as np
 import pandas as pd
 from src.config import PROJECT_ROOT
+from src.eda import score_distribution_figure
+from src.pca import scree_figure
 from src.extension_analysis import COLORS, load_extension_evidence
 from src.extension_config import TABLES
 from src.latex_export import REPORT_PREAMBLE, latex_table, plt, save_vector, tex_text
@@ -13,6 +16,10 @@ from src.latex_export import REPORT_PREAMBLE, latex_table, plt, save_vector, tex
 REPORT = PROJECT_ROOT / 'reports/coke'
 SLIDES = PROJECT_ROOT / 'presentation/coke'
 MODELS = {'logistic': 'Logistic', 'svm': 'RBF SVC', 'forest': 'Random forest', 'baseline': 'Majority'}
+RULES = {'default': 'Default cut', 'threshold': 'Train-chosen cut', 'balanced': 'Balanced weights',
+         'balanced_threshold': 'Balanced + chosen cut'}
+RULE_ORDER = ['default', 'threshold', 'balanced', 'balanced_threshold']
+FAMILY_ORDER = ['logistic', 'svm', 'forest', 'baseline']
 VARIANTS = {'all': 'All 12 attributes', 'no_country': 'Except Country',
             'demographic': 'Demographics only', 'psychological': 'Psychological only',
             'reduced': 'Four selected attributes', 'scaled_no_pca': 'Scaled, no PCA',
@@ -67,7 +74,7 @@ def graphics(e, rates, single, leading):
     save(fig, 'country_rates')
 
     fig, ax = axes()
-    means = e['multisubstance_summary'].set_index('model').loc[list(MODELS)]
+    means = e['model_summary'].set_index('model').loc[list(MODELS)]
     ax.errorbar(range(4), means.mean_balanced_accuracy, yerr=means.sd_balanced_accuracy,
                 fmt='o', capsize=5, color=COLORS['logistic'])
     ax.axhline(.5, linestyle='--', color='#738393')
@@ -102,8 +109,317 @@ def graphics(e, rates, single, leading):
     save(fig, 'single_attributes')
 
 
+def _decision_row(table, model, rule):
+    found = table.query('model == @model and rule == @rule')
+    if len(found) != 1:
+        raise AssertionError(f'Missing decision result for {model} / {rule}')
+    return found.iloc[0]
+
+
+def _covers_zero(row):
+    return row.paired_ci_lower <= 0 <= row.paired_ci_upper
+
+
+def _pair_text(row):
+    return f'{row.paired_ba_difference:+.4f} [{row.paired_ci_lower:.4f}, {row.paired_ci_upper:.4f}]'
+
+
+def _direction(row):
+    return f'{row.source} to {row.destination}'
+
+
+def _unhyphenated_recall(table):
+    """Keep the header from breaking as re-call inside a narrow column."""
+    return table.replace(r'\textbf{Non-user recall}', r'\textbf{Non-user\newline recall}')
+
+
+def export_decision_slide_tables(summary, balanced_transfer, cut_transfer):
+    """Export readable main-talk and appendix slices of the saved decision tables."""
+    def save(name, headers, rows, widths):
+        fragment = _unhyphenated_recall(latex_table(headers, rows, widths))
+        (SLIDES / 'tables' / f'{name}.tex').write_text(fragment)
+
+    def row(record):
+        return [MODELS[record.model], RULES[record.rule], mean_sd(record),
+                decimal(record.pooled_user_recall), decimal(record.pooled_nonuser_recall)]
+
+    headers = ['Family', 'Rule', 'Mean BA (SD)', 'User recall', 'Non-user recall']
+    widths = [.18, .27, .23, .16, .16]
+    majority = _decision_row(summary, 'baseline', 'default')
+    svc_default = _decision_row(summary, 'svm', 'default')
+    svc_balanced = _decision_row(summary, 'svm', 'balanced')
+    logistic_rules = summary.query('model == "logistic" and rule != "default"')
+    closest = logistic_rules.loc[(logistic_rules.mean_balanced_accuracy - svc_balanced.mean_balanced_accuracy).abs().idxmin()]
+    save('decision_comparison', headers, [row(r) for r in (majority, svc_default, svc_balanced, closest)], widths)
+    for model in ('logistic', 'svm', 'forest'):
+        records = [majority] if model == 'logistic' else []
+        records += [_decision_row(summary, model, rule) for rule in RULE_ORDER]
+        save(f'decision_{model}', headers, [row(r) for r in records], widths)
+
+    pooled = ['Pooled survey (nested mean)', decimal(svc_default.mean_balanced_accuracy),
+              decimal(svc_balanced.mean_balanced_accuracy)]
+    directions = [[_direction(r), decimal(r.baseline_balanced_accuracy), decimal(r.balanced_accuracy)]
+                  for r in balanced_transfer.query('model == "svm"').itertuples()]
+    save('svc_transfer', ['RBF SVC evaluation', 'Default BA', 'Balanced-weight BA'],
+         [pooled, *directions], [.48, .23, .29])
+    for name, results, heading in [('balanced_weight_transfer', balanced_transfer, 'Balanced BA'),
+                                    ('threshold_transfer', cut_transfer, 'Train-chosen BA')]:
+        rows = [[_direction(r), MODELS[r.model], decimal(r.baseline_balanced_accuracy),
+                 decimal(r.balanced_accuracy), f'{r.paired_ba_difference:+.4f}']
+                for r in results.itertuples()]
+        save(name, ['Direction', 'Family', 'Default BA', heading, 'Paired change'], rows,
+             [.22, .20, .17, .22, .19])
+
+
+def build_decision_materials(write_table, prose, section, figure):
+    """Add the train-only decision rules without altering baseline table text."""
+    summary = read_table('decision_summary')
+    paired = read_table('decision_paired')
+    contrasts = read_table('decision_rule_contrasts')
+    balanced_transfer = read_table('decision_transfer_balanced_summary')
+    cut_transfer = read_table('decision_transfer_summary')
+    folds = read_table('decision_folds')
+    scores = read_table('Coke__logistic__threshold_predictions')
+    logistic_folds = folds.query('model == "logistic" and rule == "threshold"')
+    if set(logistic_folds.score_kind) != {'predict_proba'} or set(logistic_folds.default_threshold) != {0.5}:
+        raise AssertionError('Logistic score figure expects probabilities and a default cut of 0.5')
+    svc = _decision_row(summary, 'svm', 'balanced')
+    svc_default = _decision_row(summary, 'svm', 'default')
+    logistic_cut = _decision_row(summary, 'logistic', 'threshold')
+    logistic_balanced = _decision_row(summary, 'logistic', 'balanced')
+    matched = paired.query('model == "svm" and rule == "balanced" and reference == "matched_default"').iloc[0]
+    versus_cut = contrasts.query(
+        'model == "svm" and rule == "balanced" and reference_model == "logistic" and reference_rule == "threshold"'
+    ).iloc[0]
+    versus_logistic = contrasts.query(
+        'model == "svm" and rule == "balanced" and reference_model == "logistic" and reference_rule == "balanced"'
+    ).iloc[0]
+    below = float((scores.y_score < 0.5).mean())
+    below_user = float((scores.loc[scores.y_true == 1, 'y_score'] < 0.5).mean())
+    median_user = float(scores.loc[scores.y_true == 1, 'y_score'].median())
+    median_nonuser = float(scores.loc[scores.y_true == 0, 'y_score'].median())
+    cuts = folds.query('model == "logistic" and rule == "threshold"').threshold
+    logistic_alphas = {json.loads(item)['classifier__alpha']
+                       for item in read_table('Coke__logistic__all_folds').best_params}
+    balanced_svc_folds = read_table('Coke__svm__balanced_folds')
+    balanced_c = {json.loads(item)['classifier__C'] for item in balanced_svc_folds.best_params}
+    balanced_gamma = {json.loads(item)['classifier__gamma'] for item in balanced_svc_folds.best_params}
+    forest_depth = {json.loads(item)['classifier__max_depth'] for item in read_table('Coke__forest__balanced_folds').best_params}
+    if logistic_alphas != {0.1} or balanced_c != {0.1}:
+        raise AssertionError('Decision prose expected the saved logistic penalty and balanced SVC C')
+    gamma_text = ', '.join(str(value) for value in sorted(balanced_gamma, key=str))
+    depth_text = ('every balanced-weight forest fold selected maximum depth four'
+                  if forest_depth == {4} else 'balanced-weight forest depths were ' + ', '.join(map(str, sorted(forest_depth, key=str))))
+    higher_transfer = bool((balanced_transfer.balanced_accuracy > balanced_transfer.baseline_balanced_accuracy).all())
+    transfer_exceptions = balanced_transfer.loc[balanced_transfer.apply(_covers_zero, axis=1)]
+    if len(transfer_exceptions) == 0:
+        exception_sentence = 'Every paired interval for those six transfers excludes zero.'
+    else:
+        exception_text = ', '.join(
+            f'{MODELS[row.model]} trained in {row.source} and tested in {row.destination}'
+            for row in transfer_exceptions.itertuples())
+        exception_sentence = f'The paired interval includes zero for {exception_text}.'
+    top_transfer = balanced_transfer.loc[balanced_transfer.balanced_accuracy.idxmax()]
+    uk_transfer = balanced_transfer.query('source == "UK"')
+    cut_low = cut_transfer.loc[cut_transfer.paired_ba_difference.idxmin()]
+    cut_high = cut_transfer.loc[cut_transfer.paired_ba_difference.idxmax()]
+    default_gap = svc_default.mean_train_balanced_accuracy - svc_default.mean_balanced_accuracy
+    balanced_gap = svc.mean_train_balanced_accuracy - svc.mean_balanced_accuracy
+
+    def comparison_rows():
+        rows = []
+        for model in FAMILY_ORDER:
+            rules = ['default'] if model == 'baseline' else RULE_ORDER
+            for rule in rules:
+                row = _decision_row(summary, model, rule)
+                rows.append([MODELS[model], RULES[rule], mean_sd(row), decimal(row.pooled_user_recall),
+                             decimal(row.pooled_nonuser_recall)])
+        return rows
+
+    headers = ['Family', 'Rule', 'Mean BA (SD)', 'User recall', 'Non-user recall']
+    widths = [.18, .27, .23, .16, .16]
+    comparison = write_table('decision_comparison', headers, comparison_rows(), widths)
+    comparison_path = REPORT / 'tables' / 'decision_comparison.tex'
+    comparison_path.write_text(_unhyphenated_recall(comparison_path.read_text()))
+    export_decision_slide_tables(summary, balanced_transfer, cut_transfer)
+    transfer_table = write_table(
+        'balanced_weight_transfer',
+        ['Direction', 'Family', 'Default BA', 'Balanced BA', 'Paired change', '95% interval'],
+        [[_direction(row), MODELS[row.model], decimal(row.baseline_balanced_accuracy), decimal(row.balanced_accuracy),
+          f'{row.paired_ba_difference:+.4f}', interval(row.paired_ci_lower, row.paired_ci_upper)]
+         for row in balanced_transfer.itertuples()],
+        [.18, .16, .15, .16, .16, .19])
+    cut_table = write_table(
+        'threshold_transfer',
+        ['Direction', 'Family', 'Default BA', 'Train-chosen BA', 'Paired change', '95% interval'],
+        [[_direction(row), MODELS[row.model], decimal(row.baseline_balanced_accuracy), decimal(row.balanced_accuracy),
+          f'{row.paired_ba_difference:+.4f}', interval(row.paired_ci_lower, row.paired_ci_upper)]
+         for row in cut_transfer.itertuples()],
+        [.18, .16, .15, .17, .16, .18])
+    paired_rows = []
+    for row in paired.itertuples():
+        if row.model == 'svm' and row.reference == 'svc_default':
+            continue
+        reference = 'Same family, default cut' if row.reference == 'matched_default' else 'RBF SVC, default cut'
+        paired_rows.append([MODELS[row.model], RULES[row.rule], reference, f'{row.paired_ba_difference:+.4f}',
+                            f'[{row.paired_ci_lower:.4f}, {row.paired_ci_upper:.4f}]'])
+    paired_table = write_table(
+        'decision_paired_intervals',
+        ['Family', 'Rule', 'Reference', 'Paired BA change', '95% interval'],
+        paired_rows, [.16, .24, .28, .16, .16])
+    contrast_table = write_table(
+        'decision_rule_contrasts',
+        ['First rule', 'Second rule', 'Paired BA change', '95% interval'],
+        [[f'{MODELS[row.model]}, {RULES[row.rule]}', f'{MODELS[row.reference_model]}, {RULES[row.reference_rule]}',
+          f'{row.paired_ba_difference:+.4f}', f'[{row.paired_ci_lower:.4f}, {row.paired_ci_upper:.4f}]']
+         for row in contrasts.itertuples()],
+        [.32, .32, .18, .18])
+    cut_folds = folds.query('rule in ["threshold", "balanced_threshold"]').sort_values(['model', 'rule', 'fold'])
+    fold_table = write_table(
+        'decision_fold_cuts',
+        ['Family', 'Rule', 'Fold', 'Cut', 'Outer BA', 'OOF selection BA'],
+        [[MODELS[row.model], RULES[row.rule], int(row.fold), f'{row.threshold:.4f}',
+          decimal(row.balanced_accuracy), decimal(row.oof_balanced_accuracy)] for row in cut_folds.itertuples()],
+        [.16, .24, .10, .16, .17, .17])
+    _draw_decision_figures(summary, scores, cuts)
+    lead = (
+        f'Balanced-weight RBF SVC, retuned on the same grid, has the highest observed added mean '
+        f'({decimal(svc.mean_balanced_accuracy)}) and detects {svc.pooled_user_recall:.1%} of Users. '
+        f'The paired interval does not separate it from the logistic train-chosen cut at {decimal(logistic_cut.mean_balanced_accuracy)}. '
+        f'User precision for the balanced-weight SVC is {svc.pooled_user_precision:.1%}.'
+    )
+    protocol = (
+        'The predeclared families label a respondent as a User only at the estimator default. '
+        'For logistic regression and the forest that cut is probability 0.5. For the RBF SVC it is a decision score of at least zero. '
+        f'Held-out probabilities from the saved logistic fits are below 0.5 for {below:.1%} of respondents and for {below_user:.1%} of Users. '
+        f'The median held-out probability is {median_user:.3f} for Users and {median_nonuser:.3f} for Non-users, so the default cut sits above both medians. '
+        'The train-chosen cut keeps those saved hyperparameters and moves the cut to maximise the mean inner-fold balanced accuracy on out-of-fold scores in the outer training fold. '
+        'Ties use the cut closest to the default, then the higher cut. Balanced weights refit the same grids with class weights inversely proportional to the training-fold class counts and keep the default cut. '
+        'A third rule does both. Outer-test labels are not used. The majority baseline and the saved default-cut predictions stay in the comparison.'
+    )
+    results = (
+        f'Balanced-weight RBF SVC reaches {mean_sd(svc)}. Its paired difference versus the default-cut SVC is {_pair_text(matched)}. '
+        f'The logistic train-chosen cut reaches {mean_sd(logistic_cut)} and balanced-weight logistic reaches {mean_sd(logistic_balanced)}. '
+        f'Paired differences for balanced-weight SVC minus those logistic rules are {_pair_text(versus_cut)} and {_pair_text(versus_logistic)}. '
+        'Both intervals include zero, so the highest observed mean is not a separated winner. '
+        f'Every saved logistic fold had kept alpha 0.1, and the five train-chosen probability cuts run from {cuts.min():.3f} to {cuts.max():.3f}. '
+        f'Their mean out-of-fold selection score is {logistic_cut.mean_oof_balanced_accuracy:.4f}. '
+        f'Moving only the SVC cut reaches {decimal(_decision_row(summary, "svm", "threshold").mean_balanced_accuracy)}; '
+        f'the paired gap from that rule to balanced-weight SVC excludes zero. '
+        f'Applying both changes does not raise the means further '
+        f'(SVC {decimal(_decision_row(summary, "svm", "balanced_threshold").mean_balanced_accuracy)}, '
+        f'logistic {decimal(_decision_row(summary, "logistic", "balanced_threshold").mean_balanced_accuracy)}, '
+        f'forest {decimal(_decision_row(summary, "forest", "balanced_threshold").mean_balanced_accuracy)}).'
+    )
+    error_counts = (
+        f'The default-cut SVC missed {int(svc_default.pooled_fn)} Users and flagged {int(svc_default.pooled_fp)} Non-users. '
+        f'Balanced-weight SVC misses {int(svc.pooled_fn)} Users and flags {int(svc.pooled_fp)} Non-users. '
+        f'User recall moves from {svc_default.pooled_user_recall:.1%} to {svc.pooled_user_recall:.1%}, and Non-user recall from '
+        f'{svc_default.pooled_nonuser_recall:.1%} to {svc.pooled_nonuser_recall:.1%}. '
+        f'User precision is {svc.pooled_user_precision:.1%}, above the 22.12% sample share but still a minority of the flagged respondents. '
+        f'Every balanced-weight SVC fold selected C=0.1 (gamma {gamma_text}), whereas the default-cut folds had selected C=10.'
+    )
+    error_fit = (
+        f'{depth_text[0].upper() + depth_text[1:]}. '
+        f'The balanced-weight SVC training-minus-held-out gap is {balanced_gap:.4f}, compared with {default_gap:.4f} for the default-cut SVC. '
+        'These are associations with reported past-year use. They do not assign a diagnosis or a cause.'
+    )
+    if higher_transfer:
+        transfer_claim = 'Retuning in the source country with balanced weights, and still dropping Country, gives a higher destination point estimate in every stored direction.'
+    else:
+        transfer_claim = 'Retuning in the source country with balanced weights, and still dropping Country, does not raise every destination point estimate.'
+    geography = (
+        f'{transfer_claim} {exception_sentence} '
+        f'UK-trained balanced-weight models have Non-user recall from {uk_transfer.nonuser_recall.min():.3f} to {uk_transfer.nonuser_recall.max():.3f} on the USA sample, so the gain is not a cautious screen. '
+        f'The highest destination BA is {decimal(top_transfer.balanced_accuracy)} for {MODELS[top_transfer.model]} trained in {top_transfer.source} and tested in {top_transfer.destination}, '
+        f'below the pooled balanced-weight SVC mean of {decimal(svc.mean_balanced_accuracy)}. '
+        f'A train-chosen cut on the original unweighted transfer fits moves {MODELS[cut_low.model]} from {cut_low.source} to {cut_low.destination} by {cut_low.paired_ba_difference:+.4f} '
+        f'and {MODELS[cut_high.model]} from {cut_high.source} to {cut_high.destination} by {cut_high.paired_ba_difference:+.4f}. '
+        'The appendix table shows the other directions. Destination labels were not used to place either rule.'
+    )
+    chunks = [
+        section('Decision cut and class weights'),
+        prose(protocol), comparison, prose(results),
+        figure('confusion_operating_point',
+               'Held-out predictions for the predeclared RBF SVC and for the same grid refit with balanced class weights. Counts are respondents. Row shares are class-wise recalls.'),
+        figure('logistic_scores',
+               'Held-out probabilities from the saved default-cut logistic fits. Each class is drawn as a density. The dashed line is probability 0.5. The teal lines are the five train-chosen cuts.'),
+        prose(error_counts), r'\Needspace{6\baselineskip}' + prose(error_fit),
+        transfer_table, prose(geography),
+    ]
+    appendix = [
+        r'\Needspace{8\baselineskip}\subsection{Decision rules}',
+        fold_table, paired_table, contrast_table, cut_table,
+        prose('Paired intervals resample respondents within class conditional on the fixed predictions. They do not include refitting or a new survey. '
+              'OOF selection BA is the mean inner-fold score of the chosen cut. Outer BA is the held-out fold score.'),
+    ]
+    recommendation = (
+        f'Balanced class weights raise this family from {decimal(svc_default.mean_balanced_accuracy)} to {decimal(svc.mean_balanced_accuracy)}, '
+        f'with pooled User recall {svc.pooled_user_recall:.1%} and User precision {svc.pooled_user_precision:.1%}. '
+        f'The paired interval versus the default-cut SVC is [{matched.paired_ci_lower:.4f}, {matched.paired_ci_upper:.4f}]. '
+        f'Intervals versus balanced-weight logistic and the logistic train-chosen cut include zero. '
+        'Source-only balanced-weight transfer remains below the pooled mean. '
+    )
+    return dict(chunks=chunks, appendix=appendix, lead=lead, recommendation=recommendation,
+                geography=' Balanced-weight geographic retuning is reported with the decision rules and does not replace the default-cut transfer table.')
+
+
+def _draw_decision_figures(summary, scores, cuts):
+    """Draw the held-out confusion counts and the logistic score separation."""
+    plt.rcParams.update({'pdf.fonttype': 42, 'font.size': 11, 'axes.spines.top': False,
+                         'axes.spines.right': False, 'axes.axisbelow': True})
+
+    def panel(ax, path, title):
+        predictions = pd.read_csv(TABLES / path)
+        y = predictions.y_true.to_numpy()
+        pred = predictions.y_pred.to_numpy()
+        matrix = np.zeros((2, 2), dtype=int)
+        for i in (0, 1):
+            for j in (0, 1):
+                matrix[i, j] = int(np.sum((y == i) & (pred == j)))
+        names = (('Correct Non-user', 'False User'), ('Missed User', 'Correct User'))
+        ax.set_xlim(-0.55, 1.55)
+        ax.set_ylim(1.55, -0.55)
+        ax.set_aspect('equal')
+        for i in range(2):
+            for j in range(2):
+                color = '#d7f0ec' if i == j else '#f8e6dc'
+                ax.add_patch(plt.Rectangle((j - 0.5, i - 0.5), 1, 1, facecolor=color, edgecolor='white', lw=3))
+                share = matrix[i, j] / matrix[i].sum()
+                ax.text(j, i - 0.12, f'{matrix[i, j]}', ha='center', va='center', fontsize=14, color='#1f2933')
+                ax.text(j, i + 0.22, f'{names[i][j]}\n{share:.1%} of class', ha='center', va='center', fontsize=8, color='#1f2933')
+        ax.set_xticks([0, 1], ['Predicted Non-user', 'Predicted User'])
+        ax.set_yticks([0, 1], ['Non-user', 'User'])
+        ax.tick_params(length=0)
+        ax.set_title(title, fontsize=11, pad=8)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+
+    default_ba = summary.query('model == "svm" and rule == "default"').iloc[0].mean_balanced_accuracy
+    balanced_ba = summary.query('model == "svm" and rule == "balanced"').iloc[0].mean_balanced_accuracy
+    fig, axes = plt.subplots(1, 2, figsize=(7.7, 3.7))
+    panel(axes[0], 'Coke__svm__all_predictions.csv', f'RBF SVC, default cut\nmean BA {default_ba:.4f}')
+    panel(axes[1], 'Coke__svm__balanced_predictions.csv', f'RBF SVC, balanced weights\nmean BA {balanced_ba:.4f}')
+    fig.tight_layout()
+    save_vector(fig, REPORT / 'figures' / 'confusion_operating_point.pdf')
+    shutil.copy2(REPORT / 'figures' / 'confusion_operating_point.pdf', SLIDES / 'figures' / 'confusion_operating_point.pdf')
+
+    fig, ax = plt.subplots(figsize=(7.5, 3.45))
+    bins = np.linspace(0, 1, 21)
+    ax.hist(scores.loc[scores.y_true == 0, 'y_score'], bins=bins, density=True, color='#486581', alpha=.45, label='Non-users')
+    ax.hist(scores.loc[scores.y_true == 1, 'y_score'], bins=bins, density=True, color='#a55b35', alpha=.45, label='Users')
+    ax.axvline(0.5, color='#1f2933', linestyle='--', linewidth=1.2, label='Default cut 0.5')
+    for index, threshold in enumerate(cuts):
+        ax.axvline(threshold, color='#087f75', linewidth=1.1, alpha=.85, label='Train-chosen cuts' if index == 0 else None)
+    ax.set(xlabel='Held-out predicted probability of User', ylabel='Density within class', xlim=(0, 1))
+    ax.legend(frameon=False, loc='upper right')
+    ax.grid(axis='y', color='#e3e7ea')
+    save_vector(fig, REPORT / 'figures' / 'logistic_scores.pdf')
+    shutil.copy2(REPORT / 'figures' / 'logistic_scores.pdf', SLIDES / 'figures' / 'logistic_scores.pdf')
+
+
 def export_materials():
-    """Share the same numerical tables between the report and the slides."""
+    """Export verified data assets and report text. The main slide narrative is authored in Beamer."""
     e=load_extension_evidence()
     for folder in (REPORT, SLIDES):
         (folder/'figures').mkdir(parents=True, exist_ok=True)
@@ -113,8 +429,11 @@ def export_materials():
     recommendation=json.loads((TABLES/'recommendations.json').read_text())[0]
     leading=recommendation['model']
     graphics(e, rates, single, leading)
-    for name in ('eda_score_distributions', 'pca_scree'):
-        shutil.copy2(PROJECT_ROOT/'outputs/figures'/f'{name}.png', REPORT/'figures'/f'{name}.png')
+    maps = json.loads((TABLES/'documented_score_maps.json').read_text())
+    score_values = pd.DataFrame({attribute: np.repeat([row['quantified'] for row in values.values()],
+                                                     [row['count'] for row in values.values()])
+                                 for attribute, values in maps.items()})
+    save_vector(score_distribution_figure(score_values), REPORT/'figures/eda_score_distributions.pdf')
 
     def write_table(name, headers, rows, widths, *, slide=False):
         (REPORT/'tables'/f'{name}.tex').write_text(latex_table(headers,rows,widths,long=True,
@@ -123,7 +442,7 @@ def export_materials():
             (SLIDES/'tables'/f'{name}.tex').write_text(latex_table(headers,rows,widths))
         return r'\input{tables/'+name+'}'
 
-    primary=e['multisubstance_summary']
+    primary=e['model_summary']
     models=write_table('model_comparison',['Family','Mean BA (SD)','User recall','Non-user recall'],
         [[MODELS[r.model],mean_sd(r),decimal(r.pooled_user_recall),decimal(r.pooled_nonuser_recall)]
          for r in primary.itertuples()],[.26,.26,.23,.25],slide=True)
@@ -137,7 +456,7 @@ def export_materials():
         [[VARIANTS[r.variant],mean_sd(r),str(dims.loc[r.variant,'min']) if dims.loc[r.variant,'min']==dims.loc[r.variant,'max']
           else f"{dims.loc[r.variant,'min']}--{dims.loc[r.variant,'max']}"] for r in pca.itertuples()], [.41,.32,.27],slide=True)
     transfer=e['transfer_summary']
-    geographic=write_table('logistic_transfer',['Direction','Test BA','User recall','95% interval'],
+    write_table('logistic_transfer',['Direction','Test BA','User recall','95% interval'],
         [[f'{r.source} to {r.destination}',decimal(r.balanced_accuracy),decimal(r.user_recall),
           interval(r.conditional_ci_lower,r.conditional_ci_upper)] for r in transfer.query('model == "logistic"').itertuples()],
         [.27,.19,.24,.3],slide=True)
@@ -203,13 +522,14 @@ def export_materials():
     reduction=reduction.query('folds_selected > 0').sort_values('folds_selected',ascending=False)
     chosen=write_table('reduced_feature_frequency',['Original attribute','Outer fits selected (out of five)'],
         [[r.attribute,r.folds_selected] for r in reduction.itertuples()],[.5,.5])
-    eigen=pd.read_csv(PROJECT_ROOT/'outputs/tables/pca_eigenvalues.csv')
+    eigen = read_table('pca_eigenvalues')
+    save_vector(scree_figure(eigen), REPORT/'figures/pca_scree.pdf')
     eigens=write_table('descriptive_pca_eigenvalues',['Component','Eigenvalue','Variance fraction','Broken Stick'],
         [[r.component,f'{r.eigenvalue:.6f}',f'{r.explained_fraction:.4f}',f'{r.broken_stick_fraction:.4f}']
          for r in eigen.itertuples()],[.23,.25,.27,.25])
     best=primary.query('model == @leading').iloc[0]
     logistic=primary.query('model == "logistic"').iloc[0]
-    cohort=e['balance_ranking'].query('target == "Coke"').iloc[0]
+    cohort=e['yearly_user_counts'].iloc[0]
     diag=e['inference_diagnostics'][0]['full_original_design_diagnostic']
     diagnostics=', '.join(f"{v['attribute']} {v['category']} ({v['n_user']} Users, {v['n_nonuser']} Non-users)"
                           for v in diag['pure_outcome_categories'])
@@ -246,17 +566,15 @@ def export_materials():
     coke_mean=decimal(best.mean_balanced_accuracy)
     coke_recall=f'{best.pooled_user_recall:.1%}'
     reference=f'{MODELS[leading]} had the highest observed mean balanced accuracy ({coke_mean}) and detected {coke_recall} of Users in pooled held-out predictions.'
-    report_preamble=REPORT_PREAMBLE.replace('Past-year drug use: IDA final report','Past-year cocaine use: IDA final report').replace(
-        'Past-year drug use\\\\\\large Cannabis, Nicotine and Legalh','Past-year cocaine use\\\\\\large Coke in the Drug Consumption survey').replace(
-        r'\date{Verified analysis: 13 December 2026}', r'\date{Cocaine analysis}')
-    report=[report_preamble, section('Question and findings'), prose(
+    decision=build_decision_materials(write_table, prose, section, figure)
+    report=[REPORT_PREAMBLE, section('Question and findings'), prose(
         'Can the 12 demographic and psychological inputs distinguish respondents who report cocaine use in the last year? '
         'Coke is the source column for cocaine. Users report CL3–CL6 and Non-users report CL0–CL2. The outcome is a self-reported survey association. '
-        +reference+' These results support exploratory work on survey measurement and show substantial errors in identifying Users.'),
+        +reference+' '+decision['lead']+' These results support exploratory work on survey measurement and show substantial errors in identifying Users.'),
         section('Data audit and preparation'), prose(
         f'The 2011–2012 online survey has {int(cohort.n_user):,} Users and {int(cohort.n_nonuser):,} Non-users '
-        f'({cohort.user_fraction:.2%} Users). Coke ranks {int(cohort.balance_rank)} of 18 real substances by distance from equal classes. '
-        'The target was requested directly. The audit verified published MD5 checksums, source category and score mappings, and agreement of all response labels between Original.csv and Quantified.csv. '
+        f'({cohort.user_fraction:.2%} Users). '
+        'The audit verified published MD5 checksums, source category and score mappings, and agreement of all response labels between Original.csv and Quantified.csv. '
         'There are no missing values, duplicate IDs or duplicate input profiles. ID gaps and the documented education narrative discrepancy required no edits. '
         'The survey includes eight remaining endorsements of fictitious Semeron. Primary estimates retain these rows because endorsement alone does not establish which responses are invalid. '
         'The separate exclusion analysis checks sensitivity. A recency category per substance gives no dates or amounts for further deterministic consistency rules.'), prose(
@@ -270,7 +588,7 @@ def export_materials():
         figure('age_rates','Past-year Coke use by Age. Error bars show descriptive 95% Wilson intervals.'),
         figure('country_rates','Past-year Coke use by Country. Parentheses give group sizes.'),
         section('Descriptive dimensionality'), prose(
-        'The full-cohort descriptive PCA uses the same respondents and inputs as the earlier study, so its target-free eigenspectrum is shared. '
+        'Descriptive PCA uses the 12 predictors for the full Coke cohort without using outcome labels. '
         'Centering and sample-SD scaling give unit marginal variance across all 36 encoded columns. This makes the criterion independent of the original units. '
         'Full one-hot groups induce three redundant directions. The first two components explain 22.32% of encoded variance.'),
         r'''\[
@@ -288,6 +606,7 @@ def export_materials():
         'Balanced accuracy weights both classes equally. Ordinary accuracy would reward the majority label for 77.88% of this sample even with zero User recall. '
         'Five shuffled stratified outer folds (seed 42) use 1,508 training and 377 held-out observations each. Three shuffled inner folds (seed 43) select by balanced accuracy. '
         'Competing variants share outer tests. Encoding, scaling, mutual information selection and PCA are fit inside the training pipeline. The default thresholds and original class weights are fixed. '
+        'The decision-rule section varies the cut and the class weights on these same outer folds and does not replace the saved fits. '
         'L2 logistic shrinkage helps stabilise rare indicators and correlated measurements (inverse penalty alpha 100, 10, 1 or 0.1). RBF SVC tests local nonlinear patterns '
         '(C of 0.1, 1 or 10 and gamma of scale, 0.03 or 0.1). A 200-tree forest tests interactions with depth 4 or unrestricted, leaf sizes 2 or 10, and feature fractions 0.5 or 1.0. '
         'Depth and leaf size constrain variance. A majority classifier anchors the comparison. The appendix records settings and outer scores.'),
@@ -297,13 +616,14 @@ def export_materials():
         prose(f'The leading family produced {int(best.pooled_fn)} false Non-users and {int(best.pooled_fp)} false Users out of {int(best.n_rows):,} held-out predictions. '
               f'Non-user recall was {best.pooled_nonuser_recall:.1%}. Recall pools predictions while BA averages fold scores. '
               'Fold SD summarises variability across the five splits. Selecting a family from these scores is exploratory.'),
-        figure('models','Shared nested evaluation. Error bars show the SD of five outer fold scores.'),
+        figure('models','Predeclared families at the default cut. Error bars show the SD of five outer fold scores.'),
+        *decision['chunks'],
         section('Feature groups and predictive importance'), ablate, prose(
         f'{VARIANTS[highest_group.variant]} has the highest observed logistic ablation mean ({highest_group.mean_balanced_accuracy:.4f}). '
         f'Demographic-only BA is {demo:.4f} and psychological-only BA is {psych:.4f}. Dropping Country changes the mean by {no_country-logistic.mean_balanced_accuracy:+.4f}. '
         'The reduced model selects four attributes by mutual information inside each fit, using discrete demographic levels and continuous psychological scores. '
         'Refitted ablations measure substitution by remaining inputs. Fixed-model held-out permutation jointly shuffles each original attribute and its encoded columns. '
-        f'The leading family has its largest drops for {", ".join(selected)}. Correlated inputs and unrealistic combinations can affect permutation rankings.'),
+        f'The default-cut {MODELS[leading]} has its largest drops for {", ".join(selected)}. Correlated inputs and unrealistic combinations can affect permutation rankings.'),
         figure('importance',f'{MODELS[leading]} original-attribute permutation importance. Error bars show fold SD.'),
         section('Training sample size'), prose(
         f'{MODELS[leading]} changes from {start.mean_balanced_accuracy:.4f} at about {start.mean_n_train:.0f} training respondents to '
@@ -321,7 +641,8 @@ def export_materials():
         f'UK-to-USA logistic BA is {transfer_lr.loc["UK","balanced_accuracy"]:.4f} against {within_lr.loc["USA","mean_balanced_accuracy"]:.4f} within USA. '
         f'USA-to-UK logistic BA is {transfer_lr.loc["USA","balanced_accuracy"]:.4f} against {within_lr.loc["UK","mean_balanced_accuracy"]:.4f} within UK. '
         'Both directions score below pooled logistic BA. The destination intervals condition on fixed predictions. Recruitment, source size and class support differ, so the comparisons combine model and sample effects. '
-        'The raw questionnaire score control excludes full-survey quantification from the psychological predictors. UK and USA are same-survey geographic holdouts.'),
+        'The raw questionnaire score control excludes full-survey quantification from the psychological predictors. UK and USA are same-survey geographic holdouts.'
+        +decision['geography']),
         section('Statistical associations'), prose(
         'The two-sided tie-corrected Mann–Whitney test compares ranks for ordered attributes and scores. The rank-biserial effect is positive when Users rank higher. '
         'Nominal tests use 19,999 fixed-margin Monte Carlo draws and plus-one p-values to handle sparse cells, with Cramer’s V as an unsigned effect. '
@@ -338,166 +659,29 @@ def export_materials():
         f'Exclusion leaves 1,877 respondents. Across the three families the largest absolute BA change is {bounds:.4f}. '
         'The cohort and stratified folds change together. This sensitivity describes aggregate robustness and does not validate the questionnaire responses.'),
         section('Recommendation and scope'), prose(
-        f'{MODELS[leading]} is the exploratory reference for Coke. Full-cohort refit settings are {params}. Its earlier outer mean BA is {coke_mean} '
+        f'{MODELS[leading]} is the reference among the predeclared default-cut families. Full-cohort refit settings are {params}. Its earlier outer mean BA is {coke_mean} '
         f'and its pooled User recall is {coke_recall}. Both error rates and the geographic holdouts constrain potential use. '
+        +decision['recommendation']+
         'Use this evidence to guide questionnaire research and future sampling. Independent recruitment would be needed to confirm predictive performance after the exploratory model choice. '
         'The data estimate reported past-year use and provide no clinical diagnosis or causal effect.'),
         section('Sources and reproducibility'), prose(
         'Fehrman, Egan and Mirkes (2019), Drug consumption, collected online in 2011–2012, University of Leicester, CC BY 4.0. '
         'https://doi.org/10.25392/leicester.data.c.4337687.v1 . Raw code mappings use DBDescription.pdf. PCA rules use Lecture 4–3, slide 36, and PS05.'), prose(
-        'Run scripts/run_coke.py from the repository root, then scripts/export_coke.py and scripts/build_latex.py --profile coke --verify-packages. '
-        'Settings use experiment.yaml and extensions.yaml with the target-specific coke.yaml override. Saved metrics, split IDs and verification are under outputs/tables/extensions/coke/. '
+        'Run the Coke analysis, export and LaTeX build commands in the repository README. '
+        'Settings use configs/experiment.yaml and configs/coke.yaml. The Coke output directory contains saved scores, split IDs and verification. '
         f'The verifier checked {e["verification"]["unique_nested_runs"]} nested experiments, {e["verification"]["transfer_runs"]} primary transfers and '
-        f'{e["verification"]["raw_transfer_controls"]} raw-score controls. Model fits and raw data stay local.'),
+        f'{e["verification"]["raw_transfer_controls"]} raw-score controls. '
+        'scripts/run_coke_decisions.py writes the decision-rule results beside those files and does not replace them. Model fits and raw data stay local.'),
         r'\clearpage\appendix', section('Input distributions and descriptive PCA'), all_rates,
-        figure('eda_score_distributions','Target-free distributions of the seven source-quantified psychological inputs.','png'),
-        figure('pca_scree','Descriptive spectrum for the standardized encoded inputs.','png'), eigens,
+        figure('eda_score_distributions','Target-free distributions of the seven source-quantified psychological inputs.'),
+        figure('pca_scree','Descriptive spectrum for the standardized encoded inputs.'), eigens,
         section('Detailed predictive evidence'), one, tuned, chosen, importance, learning,
         r'\Needspace{16\baselineskip}\subsection{Paired uncertainty}', pairs,
         prose('Paired intervals resample within class conditional on the fixed out-of-fold predictions. Fold mean changes and pooled changes are distinct. Retraining and recruitment uncertainty are outside these intervals.'),
+        *decision['appendix'],
         r'\end{document}']
     (REPORT/'coke_report.tex').write_text('\n\n'.join(report)+'\n')
-    write_slides(leading, reference, cohort, best, highest_group, pca_changes, full_size, params,
-                 bounds, models, ablate, pca_table, geographic, interpretation, semeron, within_table, raw)
+
     for folder,stem in ((REPORT,'coke_report'),(SLIDES,'coke_presentation')):
         (folder/'LATEX_README.md').write_text(f'# Cocaine analysis\n\nRun `tectonic {stem}.tex` from this folder. '
             f'With TeX Live, run `latexmk -pdf {stem}.tex`. The ZIP includes the referenced tables and figures.\n')
-
-
-def write_slides(leading, reference, cohort, best, highest_group, pca_changes, full_size, params,
-                 bounds, models, ablate, pca_table, geographic, inference, semeron, within, raw):
-    """Use a white Beamer theme, single-idea frames and source-linked timing."""
-    template=(PROJECT_ROOT/'presentation/ida_presentation.tex').read_text().split(r'\begin{document}',1)[0]
-    template=template.replace('Past-year drug use: IDA final presentation','Past-year cocaine use: IDA final presentation')
-    template=template[template.index(r'\documentclass'):]
-    slides=[]
-    notes=[]
-
-    def add(title, body, minutes, note, source):
-        slides.append(r'\begin{frame}{'+tex_text(title)+'}\n'+body+'\n'+r'\end{frame}')
-        notes.append((title,minutes,note,source))
-
-    def bullets(*items):
-        return r'\begin{itemize}'+'\n'+'\n'.join(r'\item '+tex_text(item) for item in items)+'\n'+r'\end{itemize}'
-
-    def chart(name):
-        return r'\chart{'+name+'}'
-
-    def takeaway(value):
-        return r'\takeaway{'+tex_text(value)+'}'
-
-    add('Past-year cocaine use',bullets('Coke is the source column for cocaine.',
-        'Use 12 demographic and psychological attributes to classify survey responses.',
-        'User = CL3–CL6. Non-user = CL0–CL2.', 'Objective: assess associations for questionnaire research.'),.8,
-        'The year is relative to each 2011–2012 response. The instructor’s yearly definition applies to one binary Coke target. The study assesses reported consumption and possible research value.',
-        'AGENTS.md, configs/experiment.yaml, DBDescription.pdf')
-    add('Yearly class balance',r'''\begin{tabular}{@{}lrr@{}}
-    \toprule Class & Respondents & Proportion \\\midrule
-    User & 417 & 22.12\% \\
-    Non-user & 1,468 & 77.88\% \\\bottomrule
-    \end{tabular}'''+takeaway(f'Coke ranks {int(cohort.balance_rank)} of 18 real targets by class balance.'),.8,
-        'Cocaine is the requested target. Rank uses distance of the yearly User fraction from 0.5. Eight Semeron endorsements remain in the main cohort and are examined separately.',
-        'balance_ranking.csv, additional_audit.json')
-    add('Input preparation',bullets('Age and Education use ordered thresholds.',
-        'Gender, Country and Ethnicity use one-hot indicators.', 'Seven psychological scores are scaled inside folds.',
-        'No missing values, duplicate IDs or duplicate input profiles.', 'Exclude IDs and all substance responses from predictors.'),1.0,
-        'Thresholds retain order without assuming numerical category distances. One-hot preserves nominal categories and training scaling supports distance and penalty models. Source mappings and checksums were verified. No imputation or feature engineering was needed.',
-        'value_audit.csv, additional_audit.json, src/preprocessing.py')
-    add('Age and yearly cocaine use',chart('age_rates')+takeaway('95% Wilson intervals describe sample proportions.'),.8,
-        'Compare age groups together with their sizes and uncertainty. This exploratory view motivates testing Age. The report contains all demographic and psychological distributions. Recruitment was online and group percentages are not population estimates.',
-        'eda_category_rates.csv')
-    add('Nested evaluation',bullets('Five shuffled stratified outer folds, seed 42.',
-        'Three shuffled stratified inner folds, seed 43.', '1,508 training and 377 held-out respondents per outer fold.',
-        'Tune and fit all learned transforms within training.', 'Balanced accuracy averages User and Non-user recall.'),1.2,
-        'Equal class weighting prevents the 77.88% Non-user majority from dominating the measure. Same per-target splits apply to variants. Use default thresholds. The two errors are false reports of use and missed reports of use.',
-        'configs/experiment.yaml, Coke__svm__all_splits.json')
-    add('Classifier comparison',models+takeaway('Mean outer balanced accuracy (fold SD). Recalls pool held-out predictions.'),1.4,
-        reference+' L2 logistic shrinkage handles rare indicators. RBF SVC allows local nonlinear structure. The forest estimates interactions and uses finite depth and leaf-size options to control variance. The highest mean is a family choice made on observed outer results.',
-        'multisubstance_summary.csv, configs/experiment.yaml')
-    add('Predictive feature importance',chart('importance')+takeaway(f'{MODELS[leading]} held-out permutation. Error bars show fold SD.'),1.0,
-        'Each original input is shuffled as a group across its encoded columns in held-out folds. This measures a contribution to one fitted family. The six largest mean drops are shown. Correlated inputs can share information. One-input classifiers in the supplement address a separate question.',
-        'permutation_importance.csv, single_attribute_summary.csv')
-    add('Feature groups',ablate+takeaway('The four-attribute subset is selected within training by mutual information.'),1.1,
-        f'{VARIANTS[highest_group.variant]} has the highest observed logistic mean. Refitted ablations allow other attributes to compensate. Psychological-only and demographic-only models are separate runs with the same tests and tuning grid.',
-        'ablation_summary.csv, reduced_selection_frequency.csv, paired_feature_comparisons.csv')
-    add('Training sample size',chart(f'learning_{leading}')+takeaway('The shading shows held-out fold SD.'),1.0,
-        f'Held-out {MODELS[leading]} BA rises from {full_size.iloc[0].mean_balanced_accuracy:.4f} to {full_size.iloc[-1].mean_balanced_accuracy:.4f} across observed sizes. Retune at each size and keep outer tests fixed. The large train/test gap indicates variance or memorization. Additional data may help. The curves cannot establish sample sufficiency.',
-        'learning_curve_summary.csv')
-    add('Classification with PCA',pca_table+takeaway('Logistic runs share the same training-only scaling control.'),1.2,
-        f'Changes from the matched control are {pca_changes}. Only the condition criterion stays within the descriptive 0.01 tolerance. See course formulas in the appendix. Descriptive PCA dimensions are 15, 2 and 25. Paired intervals condition on fixed predictions and cannot establish non-inferiority.',
-        'pca_classification_summary.csv, pca_fold_dimensions.csv, Lecture 4–3 slide 36')
-    add('Geographic transfer',geographic+takeaway('Fit logistic in the source country. Score the whole destination.'),1.2,
-        'All three families are evaluated in each direction without Country. These are same-survey held-out domains. The intervals condition on fixed destination predictions. The within-country and raw-score transfer tables are in the appendix. Source size and support differ.',
-        'transfer_summary.csv, raw_score_transfer_summary.csv, within_country_summary.csv')
-    add('Association and predictive importance',inference+takeaway('Joint Holm correction across 24 attribute tests.'),1.2,
-        'Adjusted associations come from a separate 18-column grouped logistic fit using HC0 Wald tests. Rank-biserial or Cramer’s V and pointwise intervals describe univariate effects. The report gives all tests and adjusted odds ratios. The distinction between fixed-model permutation and conditional association explains why the lists differ.',
-        'attribute_inference.csv, logistic_inference_coefficients.csv, permutation_importance.csv')
-    add('Semeron sensitivity',semeron+takeaway('Exclusion removes eight respondents and changes stratified folds.'),.8,
-        f'The largest absolute mean BA change is {bounds:.4f}. The control captures possible overclaiming. Aggregate stability does not validate any record individually.',
-        'sensitivity_summary.csv, additional_audit.json')
-    add('Research conclusions',bullets(f'{MODELS[leading]} leads at {best.mean_balanced_accuracy:.4f} mean balanced accuracy.',
-        f'Pooled User recall is {best.pooled_user_recall:.1%}.', 'Combined inputs lead the logistic ablations.',
-        'Both source-only geographic tests have weak User recall.', 'Exploratory survey evidence. Independent validation remains open.'),1.5,
-        f'{reference} Full-cohort refit settings are {params}. This refit quotes the earlier nested estimate. Errors, geographic transport and lack of an independent cohort limit application. The study does not demonstrate a clinical or causal effect.',
-        'recommendations.json, multisubstance_summary.csv, transfer_summary.csv')
-    main_count=len(slides)
-    slides.append(r'\appendix')
-    add('Balanced accuracy',r'''\[
-        \mathrm{BA}=\tfrac12\left(\frac{TP}{TP+FN}+\frac{TN}{TN+FP}\right)
-        \]
-        \begin{itemize}
-        \item $TP$: correctly classified Users.
-        \item $TN$: correctly classified Non-users.
-        \item $FN$: missed Users.
-        \item $FP$: Non-users classified as Users.
-        \end{itemize}''',None,'The majority baseline has BA 0.5. Both recalls receive equal weight.','src/evaluation.py')
-    add('One original attribute at a time',chart('single_attributes'),None,
-        'The models are logistic with the shared settings and splits. Each original input keeps all of its encoded columns.',
-        'single_attribute_summary.csv')
-    add('Country and yearly cocaine use',chart('country_rates'),None,
-        'Sample proportions and Wilson intervals describe the released cohort. Numbers in parentheses give group size.',
-        'eda_category_rates.csv')
-    for model in ['logistic','svm','forest']:
-        if model!=leading:
-            add(f'Training sample size for {MODELS[model]}',chart(f'learning_{model}'),None,
-                'Training and held-out means at each retuned training size. The shaded region is held-out fold SD.','learning_curve_summary.csv')
-    add('PCA cutoffs',r'''\[
-        r_j=\frac{\lambda_j}{\sum_{i=1}^{m}\lambda_i},\qquad
-        b_j=\frac{1}{m}\sum_{i=j}^{m}\frac{1}{i}
-        \]
-        \begin{itemize}
-        \item $\lambda_j$: decreasing eigenvalues. $m$: active columns.
-        \item $r_j$: variance fraction. $b_j$: Broken Stick expectation.
-        \item Kaiser: $r_j>1/m$. Broken Stick: leading $r_j\ge b_j$.
-        \item Condition Number: $\lambda_j\ge \lambda_1/10$.
-        \end{itemize}''',None,'The largest eigenvalue is lambda 1. The inclusive condition boundary follows lecture slide 36. Descriptive dimensions are 15, 2, 25.',
-        'Lecture 4–3 slide 36, pca_eigenvalues.csv')
-    add('Within-country nested evaluation',within,None,'Eligible groups have at least 50 respondents and at least 15 from each class. UK and USA use all three families. Other eligible groups use logistic.',
-        'within_country_summary.csv')
-    add('Geographic control with raw scores',raw,None,'The two logistic runs use raw psychological score sums or counts so the source-supplied full-survey quantification is absent.',
-        'raw_score_transfer_summary.csv')
-    add('Statistical tests',bullets('Ordered levels and scores use Mann–Whitney tests.',
-        'Nominal levels use fixed-margin Monte Carlo tests.', 'Effects use rank-biserial correlation or Cramer’s V.',
-        'Grouped logistic uses HC0 block Wald tests.', 'Separate Holm correction covers 17 coefficient tests.'),None,
-        'The report states bootstrap draw counts, grouping of rare categories and assumptions on observations. Coefficients and effects have pointwise intervals.',
-        'attribute_inference.csv, logistic_inference_coefficients.csv')
-    add('Model settings searched',bullets('Logistic L2 alpha: 100, 10, 1, 0.1.',
-        'RBF SVC C: 0.1, 1, 10. Gamma: scale, 0.03, 0.1.',
-        'Random forest: 200 trees, depth 4 or unrestricted.', 'Leaf size: 2 or 10. Feature fraction: 0.5 or 1.0.'),None,
-        'Alpha is inverse C. C controls SVC penalty and gamma controls kernel width. The grid preserves the established project protocol.',
-        'configs/experiment.yaml, outer_fold_settings table in the report')
-    add('Data and course sources',bullets('Fehrman, Egan and Mirkes (2019), University of Leicester.',
-        'DOI 10.25392/leicester.data.c.4337687.v1. CC BY 4.0.', 'PCA rules from Lecture 4–3, slide 36.',
-        'Complete effects, errors and provenance in the cocaine report.'),None,
-        'Data source, methodology and evidence are reproducible through the repository commands.', 'data/README.md, reports/coke/coke_report.tex')
-    (SLIDES/'coke_presentation.tex').write_text(template+'\\begin{document}\n'+'\n\n'.join(slides)+'\n\\end{document}\n')
-    times=[n[1] for n in notes if n[1] is not None]
-    assert len(times)==main_count and abs(sum(times)-15)<1e-8
-    manifest=dict(main_slides=main_count,backup_slides=len(notes)-main_count,total_minutes=15,
-                  main_minutes=times,titles=[n[0] for n in notes])
-    (SLIDES/'slide_manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
-    note_text=['# Cocaine presentation', 'The main talk is 15 minutes. Supplementary slides support five minutes of Q&A.']
-    for number,(title,minutes,note,source) in enumerate(notes,1):
-        timing=f'{minutes:.1f} minutes' if minutes is not None else 'Q&A'
-        note_text += [f'## Slide {number} — {title}',timing,note,'Evidence — '+source]
-    (SLIDES/'speaker_notes.md').write_text('\n\n'.join(note_text)+'\n')

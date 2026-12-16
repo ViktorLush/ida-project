@@ -13,6 +13,7 @@ from src.data import (INPUT_COLS, DEMOGRAPHIC_COLS, NOMINAL_CATEGORICAL_COLS,
                       ORDERED_CATEGORICAL_COLS, PSYCHOLOGICAL_COLS,
                       DEMOGRAPHIC_CODE_MAPS, load_quantified, decode_demographic)
 from src.preprocessing import analysis_frame, yearly_user_flag, OrderedThresholdEncoder
+from src.evaluation import selected_target
 from src.extension_config import TABLES, extension_config, ensure_directories
 
 
@@ -111,8 +112,9 @@ def inference_design(frame, coarse=True):
     return pd.DataFrame(data,index=frame.index),blocks,metadata
 
 
-def multivariable_test(frame, target):
+def multivariable_test(frame):
     """Fit grouped exploratory MLE with robust intervals; diagnose the full design."""
+    target = selected_target()
     y = yearly_user_flag(frame[target]).to_numpy()
     design,blocks,scales = inference_design(frame,coarse=True)
     result = sm.GLM(y,design,family=sm.families.Binomial()).fit(
@@ -172,20 +174,20 @@ def run_inference():
     """Run all tests before interpreting them; apply joint, declared corrections."""
     ensure_directories(); frame = analysis_frame(load_quantified())
     univariate,adjusted,coefficients,states = [],[],[],[]
-    for t,target in enumerate(extension_config()["targets"]):
-        y = yearly_user_flag(frame[target]).to_numpy()
-        for j,attribute in enumerate(INPUT_COLS):
-            nominal = attribute in NOMINAL_CATEGORICAL_COLS
-            if attribute in ORDERED_CATEGORICAL_COLS:
-                mapping = {float(code):rank for rank,code in enumerate(DEMOGRAPHIC_CODE_MAPS[attribute])}
-                values = frame[attribute].map(mapping).to_numpy()
-            else:
-                values = frame[attribute].to_numpy()
-            test = univariate_test(values,y,nominal,load_config()["random_seed"]+100*t+j)
-            univariate.append(dict(target=target,attribute=attribute,analysis="univariate",**test))
-        blocks,terms,state = multivariable_test(frame,target)
-        adjusted.extend(blocks);coefficients.extend(terms);states.append(state)
-        print(f"Completed full-sample exploratory inference: {target}",flush=True)
+    target = selected_target()
+    y = yearly_user_flag(frame[target]).to_numpy()
+    for j,attribute in enumerate(INPUT_COLS):
+        nominal = attribute in NOMINAL_CATEGORICAL_COLS
+        if attribute in ORDERED_CATEGORICAL_COLS:
+            mapping = {float(code):rank for rank,code in enumerate(DEMOGRAPHIC_CODE_MAPS[attribute])}
+            values = frame[attribute].map(mapping).to_numpy()
+        else:
+            values = frame[attribute].to_numpy()
+        test = univariate_test(values,y,nominal,load_config()["random_seed"]+j)
+        univariate.append(dict(target=target,attribute=attribute,analysis="univariate",**test))
+    blocks,terms,state = multivariable_test(frame)
+    adjusted.extend(blocks);coefficients.extend(terms);states.append(state)
+    print(f"Completed full-sample exploratory inference: {target}",flush=True)
     tests = pd.DataFrame(univariate+adjusted)
     reject,corrected,_,_ = multipletests(tests.p_value,alpha=extension_config()["inference"]["alpha"],method="holm")
     tests[f"p_holm_{len(tests)}"] = corrected

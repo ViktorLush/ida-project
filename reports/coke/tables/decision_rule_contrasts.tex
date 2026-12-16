@@ -1,0 +1,22 @@
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-6\tabcolsep\relax}
+\fontsize{9.5}{12}\selectfont
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.32000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.32000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.18000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.18000\tablecontentwidth}@{}}
+\caption{Decision rule contrasts}\\
+\toprule
+\textbf{First rule} & \textbf{Second rule} & \textbf{Paired BA change} & \textbf{95\% interval} \\
+\midrule\endfirsthead
+\toprule
+\textbf{First rule} & \textbf{Second rule} & \textbf{Paired BA change} & \textbf{95\% interval} \\
+\midrule\endhead
+\bottomrule\endfoot
+\bottomrule\endlastfoot
+RBF SVC, Balanced weights & Logistic, Train-chosen cut & +0.0026 & [-0.0161, 0.0212] \\
+RBF SVC, Balanced weights & Logistic, Balanced weights & +0.0020 & [-0.0110, 0.0159] \\
+RBF SVC, Balanced weights & Random forest, Balanced weights & +0.0031 & [-0.0128, 0.0183] \\
+Logistic, Train-chosen cut & Logistic, Balanced weights & -0.0006 & [-0.0168, 0.0155] \\
+Random forest, Train-chosen cut & Random forest, Balanced weights & -0.0030 & [-0.0223, 0.0168] \\
+RBF SVC, Train-chosen cut & RBF SVC, Balanced weights & -0.0539 & [-0.0802, -0.0283] \\
+\end{longtable}
+\endgroup

@@ -9,10 +9,9 @@ from scripts.download_data import FILES, md5sum
 from scripts.check_data import run_checks
 from src.config import PROJECT_ROOT
 from src.data import (DEMOGRAPHIC_COLS, DEMOGRAPHIC_CODE_MAPS, PSYCHOLOGICAL_COLS,
-                      REAL_SUBSTANCE_COLS, SUBSTANCE_COLS, decode_demographic,
+                      SUBSTANCE_COLS, decode_demographic,
                       load_original, load_quantified)
-from src.preprocessing import yearly_user_flag
-from src.extension_config import TABLES, ensure_directories, extension_config
+from src.extension_config import TABLES, ensure_directories
 
 
 def documented_score_maps(path):
@@ -45,25 +44,14 @@ def original_demographic_maps():
     return {col:dict(zip(codes[col],DEMOGRAPHIC_CODE_MAPS[col].values())) for col in codes}
 
 
-def balance_ranking(frame):
-    """Rank real substances by observed yearly distance from equal class sizes."""
-    table = pd.DataFrame([dict(target=col,n_user=int(yearly_user_flag(frame[col]).sum()),
-                               n_nonuser=int((1-yearly_user_flag(frame[col])).sum()),
-                               user_fraction=float(yearly_user_flag(frame[col]).mean()))
-                          for col in REAL_SUBSTANCE_COLS])
-    table["distance_from_half"] = (table.user_fraction-.5).abs()
-    table = table.sort_values(["distance_from_half","target"]).reset_index(drop=True)
-    table.insert(0,"balance_rank",np.arange(1,len(table)+1))
-    return table
-
-
 def run_additional_audit():
     """Fail on invalid values; record plausible anomalies without automatic deletion."""
     ensure_directories()
     raw = load_quantified(); original = load_original()
     integrity = {s["name"]:md5sum(PROJECT_ROOT/"data/raw"/s["name"])==s["md5"] for s in FILES}
     assert all(integrity.values())
-    initial = run_checks()["summary"]
+    checks = run_checks()
+    initial = checks["summary"]
     assert initial["ok"]
     issues = []; results = []
     assert original.ID.equals(raw.ID)
@@ -93,12 +81,8 @@ def run_additional_audit():
         if unknown or mismatch or count_mismatches:issues.append(f"{column}: score/code/count mismatch")
     response_mismatches = int(raw[SUBSTANCE_COLS].ne(original[SUBSTANCE_COLS]).to_numpy().sum())
     if response_mismatches:issues.append("Original and quantified recency labels disagree")
-    ranking = balance_ranking(raw)
-    cfg = extension_config()
-    assert set(cfg["targets"]).issubset(ranking.target)
-    if cfg["balance_ranking"] == "absolute_distance_from_half":
-        assert ranking.target.head(len(cfg["targets"])).tolist() == cfg["targets"]
-    ranking.to_csv(TABLES/"balance_ranking.csv",index=False)
+    counts = checks["counts"]
+    counts.to_csv(TABLES/"yearly_user_counts.csv", index=False)
     pd.DataFrame(results).to_csv(TABLES/"value_audit.csv",index=False)
     (TABLES/"documented_score_maps.json").write_text(json.dumps(maps,indent=2)+'\n')
     age = decode_demographic(raw.Age,"Age")
@@ -111,11 +95,11 @@ def run_additional_audit():
                    missing_original=int(original.isna().sum().sum()),
                    semeron_any_use=int(raw.Semer.ne("CL0").sum()),
                    young_doctorate_count=int(young_doctorate.sum()),
-                   source_note="Tables 4.1-4.11 and 5.1-5.12; Meth is methadone in Figshare documentation.",
+                   source_note="Tables 4.1-4.11 and 5.1-5.12 of DBDescription.pdf.",
                    logical_limits=["One mutually exclusive recency response per substance, with valid CL0-CL6 codes.",
                                    "No dates, quantities or validated cross-drug constraints support further temporal/combination checks.",
                                    "Unusual age/education combinations and legitimate extreme scores are not impossible by documented rules.",
                                    "Eight Semeron endorsements are possible overclaiming flags, not proof which records are invalid."])
     (TABLES/"additional_audit.json").write_text(json.dumps(quality,indent=2)+'\n')
     if issues:raise ValueError(issues)
-    return ranking,quality
+    return counts,quality

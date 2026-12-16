@@ -1,0 +1,11 @@
+# Decision rules added beside the frozen default-cut Coke families.
+# Nested 5x3 splits, seeds and balanced accuracy stay in experiment.yaml.
+# A train-chosen cut maximises mean inner-fold balanced accuracy on
+# out-of-fold scores from the outer training fold. Outer-test labels are
+# not used. Balanced weights retune the same grids with class_weight balanced.
+rules: [threshold, balanced, balanced_threshold]
+families: [logistic, svm, forest]
+class_weight: balanced
+selection: mean_inner_balanced_accuracy
+tie_break: nearest_default_then_higher
+transfer_rule: threshold

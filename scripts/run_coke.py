@@ -1,55 +1,47 @@
 #!/usr/bin/env python3
-"""Run the Coke (cocaine) analysis with the existing three-substance protocol."""
-import os
+"""Run the Coke analysis, or verify its existing saved results."""
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-os.environ['IDA_EXTENSION_PROFILE'] = 'coke'
 
-import pandas as pd
-from scripts.check_extensions import verify_extensions
-from scripts.run_extensions import STAGES
-from src.data import INPUT_COLS, load_quantified
-from src.eda import candidate_category_rates
-from src.evaluation import evaluate_nested
-from src.extension_config import MODELS, TABLES
+from scripts.check_coke import verify_coke
+from src.additional_audit import run_additional_audit
+from src.data import load_quantified
+from src.eda import run_eda
 from src.extension_analysis import (feature_selection_and_dimensions, load_extension_evidence,
                                     paired_comparisons, refit_recommended)
-from src.extension_experiments import experiment_tag
+from src.extension_config import TABLES
+from src.extension_experiments import (run_ablations, run_geography, run_importance,
+                                       run_learning_curves, run_models, run_pca_classification,
+                                       run_raw_score_transfer, run_sensitivity)
 from src.inference import run_inference
-from src.models import logistic_spec
+from src.pca import run_pca
 from src.preprocessing import analysis_frame
+from src.single_attribute import run_single_attributes
 
 
 def main():
-    STAGES['audit']()
+    if (TABLES/'experiment_verification.json').exists():
+        print('Checking saved Coke evidence.', flush=True)
+        verify_coke()
+        return
+
+    run_additional_audit()
     frame = analysis_frame(load_quantified())
-    candidate_category_rates(frame, ['Coke']).to_csv(TABLES/'eda_category_rates.csv', index=False)
-    print('Completed Coke audit and EDA. Target selection follows the requested source column.', flush=True)
-    print('Using shared descriptive input-only PCA and the fixed 5/3 nested evaluation.', flush=True)
-    rows = []
-    for attribute in INPUT_COLS:
-        pipeline, grid = logistic_spec([attribute])
-        tag = experiment_tag('Coke', 'logistic', f'single_{attribute}')
-        result = evaluate_nested(frame, pipeline, grid, [attribute], tag, target='Coke',
-                                 output_dir=TABLES, model_dir=MODELS)
-        rows.append(dict(attribute=attribute, target='Coke', model='logistic', variant='single',
-                         cohort='all', train_fraction=1.0, **result))
-    pd.DataFrame(rows).sort_values('mean_balanced_accuracy', ascending=False).to_csv(
-        TABLES/'single_attribute_summary.csv', index=False)
-    for name, run in STAGES.items():
-        if name != 'audit':
-            print(f'START {name}', flush=True)
-            run()
-            print(f'COMPLETE {name}', flush=True)
-    run_inference()
-    verify_extensions()
-    evidence = load_extension_evidence()
+    run_eda(frame)
+    run_pca(frame)
+    run_single_attributes(frame)
+    for run in (run_models, run_ablations, run_learning_curves, run_pca_classification,
+                run_geography, run_sensitivity, run_importance, run_raw_score_transfer,
+                run_inference):
+        print(f'Starting {run.__name__}', flush=True)
+        run()
+    evidence = load_extension_evidence(require_verified=False)
     paired_comparisons(evidence)
-    feature_selection_and_dimensions(evidence)
+    feature_selection_and_dimensions()
     refit_recommended(evidence)
-    verify_extensions()
+    verify_coke()
 
 
 if __name__ == '__main__':

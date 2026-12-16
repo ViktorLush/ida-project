@@ -1,7 +1,10 @@
 """Nested split isolation, reproducibility and metric definition invariants."""
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 import numpy as np
-from src.evaluation import nested_splits, score_predictions
+from src.evaluation import evaluate_nested, nested_splits, score_predictions, selected_target
 
 class EvaluationTests(unittest.TestCase):
     def test_outer_and_inner_are_disjoint_and_cover_all_rows(self):
@@ -29,3 +32,25 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(scores['fp'],2)
         self.assertEqual(scores['fn'],0)
         self.assertEqual(scores['accuracy'],.6)
+
+
+class CokeTargetTests(unittest.TestCase):
+    def test_only_coke_is_selected(self):
+        self.assertEqual(selected_target(), "Coke")
+        with patch("src.evaluation.load_config", return_value={"target": {"selected": ["Semer"]}}):
+            with self.assertRaisesRegex(ValueError, "only supported"):
+                selected_target()
+
+    def test_response_is_rejected_as_input_before_fitting(self):
+        with self.assertRaisesRegex(ValueError, "predictor columns"):
+            evaluate_nested(None, None, {}, ["Coke"], "invalid")
+
+    def test_existing_primary_evidence_cannot_be_overwritten(self):
+        with TemporaryDirectory() as work:
+            directory = Path(work)
+            frozen = directory / "Coke__svm__all_predictions.csv"
+            frozen.write_text("frozen evidence\n")
+            with self.assertRaisesRegex(FileExistsError, "overwrite"):
+                evaluate_nested(None, None, {}, ["Age"], "Coke__svm__all",
+                                output_dir=directory, model_dir=directory)
+            self.assertEqual(frozen.read_text(), "frozen evidence\n")

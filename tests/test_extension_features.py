@@ -45,7 +45,7 @@ class ExtensionFeatureTests(unittest.TestCase):
         if not raw_quantified_path().exists():self.skipTest('Raw data unavailable')
         frame=load_quantified().iloc[:240]
         training=frame[INPUT_COLS].iloc[:200]
-        selector=ReducedAttributePreprocessor().fit(training,yearly_user_flag(frame.Cannabis.iloc[:200]))
+        selector=ReducedAttributePreprocessor().fit(training,yearly_user_flag(frame.Coke.iloc[:200]))
         selected=selector.selected_attributes_.copy();scores=selector.scores_.copy()
         testing=frame[INPUT_COLS].iloc[200:].copy();testing['Nscore']=1e6
         selector.transform(testing)

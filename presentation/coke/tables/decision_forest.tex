@@ -1,0 +1,14 @@
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-8\tabcolsep\relax}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\RaggedRight\arraybackslash}p{0.18000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.27000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.23000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.16000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.16000\tablecontentwidth}@{}}
+\toprule
+\textbf{Family} & \textbf{Rule} & \textbf{Mean BA (SD)} & \textbf{User recall} & \textbf{Non-user\newline recall} \\
+\midrule
+Random forest & Default cut & 0.5891 (0.0128) & 0.2422 & 0.9360 \\
+Random forest & Train-chosen cut & 0.7008 (0.0287) & 0.7794 & 0.6219 \\
+Random forest & Balanced weights & 0.7037 (0.0236) & 0.7602 & 0.6471 \\
+Random forest & Balanced + chosen cut & 0.7007 (0.0194) & 0.7410 & 0.6601 \\
+\bottomrule\end{tabular}
+\endgroup

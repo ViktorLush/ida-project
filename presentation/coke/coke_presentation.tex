@@ -1,186 +1,369 @@
-\documentclass[aspectratio=169,12pt]{beamer}
+\documentclass[aspectratio=169,11pt]{beamer}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern,amsmath,amssymb,graphicx,booktabs,array,ragged2e}
-\definecolor{ink}{HTML}{102A43}
-\definecolor{accent}{HTML}{087F75}
-\setbeamercolor{normal text}{fg=ink,bg=white}
-\setbeamercolor{frametitle}{fg=ink,bg=white}
-\setbeamercolor{structure}{fg=accent}
-\setbeamercolor{background canvas}{bg=white}
-\setbeamerfont{frametitle}{size=\large,series=\bfseries}
-\setbeamerfont{footline}{size=\normalsize}
-\setbeamerfont{itemize/enumerate body}{size=\normalsize}
-\setbeamerfont{itemize/enumerate subbody}{size=\normalsize}
+\usepackage{lmodern,amsmath,amssymb,booktabs,array,graphicx,ragged2e}
+\usetheme{Madrid}
+\usefonttheme{serif}
 \setbeamertemplate{navigation symbols}{}
-\setbeamertemplate{itemize items}[circle]
-\setbeamertemplate{footline}{\hfill\insertframenumber\hspace{5mm}\vspace{2mm}}
-\setbeamersize{text margin left=8mm,text margin right=8mm}
-\setlength{\parskip}{5pt}
+\setbeamercolor{normal text}{fg=black,bg=white}
+\setbeamertemplate{title page}[default][colsep=-4bp,rounded=true,shadow=false]
+
+\title[Coke classification]{Past-year cocaine use}
+\subtitle{Classifying self-reported use in an online survey}
+\author[IDA final project]{IDA final project}
+\date[December 2026]{December 2026}
+
+\setbeamertemplate{footline}{%
+  \hbox{%
+  \begin{beamercolorbox}[wd=.42\paperwidth,ht=2.5ex,dp=1.125ex,leftskip=.3cm plus1fill,rightskip=.3cm]{author in head/foot}
+    \usebeamerfont{author in head/foot}\insertshortauthor
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.28\paperwidth,ht=2.5ex,dp=1.125ex,center]{title in head/foot}
+    \usebeamerfont{title in head/foot}\insertshorttitle
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.30\paperwidth,ht=2.5ex,dp=1.125ex,leftskip=.3cm,rightskip=.3cm plus1fil]{date in head/foot}
+    \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{2em}\insertframenumber/\inserttotalframenumber
+  \end{beamercolorbox}}%
+  \vskip0pt}
+
 \newlength{\tablecontentwidth}
+\newcommand{\slidecaption}[1]{\par\vspace{2mm}\parbox{.94\textwidth}{\centering #1}\par}
+\newcommand{\srcfoot}[1]{\par\vfill{\raggedright\textcolor{black!60}{#1}\par}\vspace{1mm}}
+\newcommand{\chart}[1]{%
+  {\centering\includegraphics[width=.94\linewidth,height=.67\textheight,keepaspectratio]{figures/#1.pdf}\par}}
 \graphicspath{{figures/}}
-\hypersetup{pdftitle={Past-year cocaine use: IDA final presentation},pdfauthor={IDA project team}}
-\newcommand{\chart}[1]{{\centering\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{figures/#1.pdf}\par}}
-\newcommand{\takeaway}[1]{\par\medskip #1\par}
+
+% Landmark frames for the five blocks after the goal. The goal itself is not a section.
+\newcommand{\landmarknote}{}
+\AtBeginSection[]{
+  \begin{frame}
+    \centering
+    {\LARGE\insertsectionhead\par}
+    \vspace{4mm}
+    {\landmarknote\par}
+  \end{frame}
+}
+\newcommand{\partslide}[2]{%
+  \renewcommand{\landmarknote}{#2}%
+  \section{#1}%
+}
+
 \begin{document}
-\begin{frame}{Past-year cocaine use}
-\begin{itemize}
-\item Coke is the source column for cocaine.
-\item Use 12 demographic and psychological attributes to classify survey responses.
-\item User = CL3--CL6. Non-user = CL0--CL2.
-\item Objective: assess associations for questionnaire research.
-\end{itemize}
+
+\begin{frame}
+  \titlepage
 \end{frame}
 
-\begin{frame}{Yearly class balance}
-\begin{tabular}{@{}lrr@{}}
-    \toprule Class & Respondents & Proportion \\\midrule
-    User & 417 & 22.12\% \\
-    Non-user & 1,468 & 77.88\% \\\bottomrule
-    \end{tabular}\takeaway{Coke ranks 8 of 18 real targets by class balance.}
+\begin{frame}{Project goal}
+  \begin{block}{Can 12 survey inputs distinguish past-year cocaine Users from Non-users?}
+    \begin{itemize}
+      \item Outcome: column \texttt{Coke}. User means CL3--CL6. Non-user means CL0--CL2.
+      \item Inputs: five demographic attributes and seven psychological scores.
+      \item Purpose: associations to examine in a later survey.
+    \end{itemize}
+  \end{block}
+  \medskip
+  The labels are self-reports. They are not a diagnosis and not a cause.
 \end{frame}
 
-\begin{frame}{Input preparation}
-\begin{itemize}
-\item Age and Education use ordered thresholds.
-\item Gender, Country and Ethnicity use one-hot indicators.
-\item Seven psychological scores are scaled inside folds.
-\item No missing values, duplicate IDs or duplicate input profiles.
-\item Exclude IDs and all substance responses from predictors.
-\end{itemize}
+\partslide{Data}{Sample, columns, patterns, and limits}
+
+\begin{frame}{Survey and yearly labels}
+  \begin{itemize}
+    \item \textbf{1,885 respondents} from a 2011--2012 online survey.
+    \item \texttt{Coke} records how recently cocaine use was reported.
+    \item The released data have no missing values.
+  \end{itemize}
+  \medskip
+  \begin{center}
+  \begin{tabular}{@{}llr@{}}
+    \toprule
+    Class & Reported use & Respondents \\
+    \midrule
+    User (CL3--CL6) & In the last 12 months & 417 (22.12\%) \\
+    Non-user (CL0--CL2) & None in the last 12 months & 1,468 (77.88\%) \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
 \end{frame}
 
-\begin{frame}{Age and yearly cocaine use}
-\chart{age_rates}\takeaway{95\% Wilson intervals describe sample proportions.}
+\begin{frame}{Twelve predictors}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.43\textwidth}
+      \textbf{Demographics}
+      \begin{itemize}
+        \item Age
+        \item Gender
+        \item Education
+        \item Country
+        \item Ethnicity
+      \end{itemize}
+    \end{column}
+    \begin{column}{.55\textwidth}
+      \textbf{Psychological scores}
+      \begin{itemize}
+        \item Nscore (neuroticism)
+        \item Escore (extraversion)
+        \item Oscore (openness)
+        \item Ascore (agreeableness)
+        \item Cscore (conscientiousness)
+        \item Impulsivity
+        \item SS (sensation seeking)
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \medskip
+  IDs and other drug answers are not predictors. Semeron is a fictitious quality check.
 \end{frame}
 
-\begin{frame}{Nested evaluation}
-\begin{itemize}
-\item Five shuffled stratified outer folds, seed 42.
-\item Three shuffled stratified inner folds, seed 43.
-\item 1,508 training and 377 held-out respondents per outer fold.
-\item Tune and fit all learned transforms within training.
-\item Balanced accuracy averages User and Non-user recall.
-\end{itemize}
+\begin{frame}{Reported use by age}
+  \chart{age_rates}
+  \centering\slidecaption{18--24: 35.1\% Users (643 people). Bars are 95\% Wilson intervals.}
 \end{frame}
 
-\begin{frame}{Classifier comparison}
-\input{tables/model_comparison}\takeaway{Mean outer balanced accuracy (fold SD). Recalls pool held-out predictions.}
+\begin{frame}{Reported use by country}
+  \chart{country_rates}
+  \centering\slidecaption{USA sample 35.4\% (557). UK sample 12.6\% (1,044). Parentheses are group sizes.}
 \end{frame}
 
-\begin{frame}{Predictive feature importance}
-\chart{importance}\takeaway{RBF SVC held-out permutation. Error bars show fold SD.}
+\begin{frame}{Associations beside age and country}
+  \begin{center}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Attribute & Observed association \\
+    \midrule
+    Gender & 28.7\% of men and 15.5\% of women reported use \\
+    Sensation seeking & Higher among Users (rank-biserial \(+0.423\)) \\
+    Impulsivity & Higher among Users (\(+0.310\)) \\
+    Conscientiousness & Lower among Users (\(-0.246\)) \\
+    \bottomrule
+  \end{tabular}
+  \slidecaption{Percentages are sample rates. Score effects compare ranks of Users and Non-users.}
+  \end{center}
 \end{frame}
 
-\begin{frame}{Feature groups}
-\input{tables/feature_groups}\takeaway{The four-attribute subset is selected within training by mutual information.}
+\begin{frame}{Limits of this sample}
+  \begin{itemize}
+    \item Online survey from 2011--2012. Rates describe these respondents.
+    \item Users are 22.12\% of the sample, so the classes are unequal.
+    \item Age 65+ has 18 respondents and 0 Users.
+    \item Eight Semeron endorsements stay in the primary cohort.
+    \item The released table has no missing values and no duplicate IDs.
+  \end{itemize}
 \end{frame}
 
-\begin{frame}{Training sample size}
-\chart{learning_svm}\takeaway{The shading shows held-out fold SD.}
+\partslide{Models}{One family per slide, then the training split}
+
+\begin{frame}{Majority baseline}
+  \begin{itemize}
+    \item Predicts the more common label, Non-user, for every respondent.
+    \item Ignores all 12 inputs.
+    \item Finds 0\% of Users and all Non-users.
+    \item Ordinary accuracy is about 78\%. This is the anchor for the other families.
+  \end{itemize}
 \end{frame}
 
-\begin{frame}{Classification with PCA}
-\input{tables/pca_comparison}\takeaway{Logistic runs share the same training-only scaling control.}
+\begin{frame}{L2 logistic regression}
+  \begin{itemize}
+    \item Adds a weight for each encoded input and maps the sum to a probability.
+    \item The L2 penalty shrinks large weights. The search uses alpha 100, 10, 1 and 0.1.
+    \item No automatic interactions between inputs.
+    \item The default cut labels a respondent as a User when the probability is at least 0.5.
+  \end{itemize}
 \end{frame}
 
-\begin{frame}{Geographic transfer}
-\input{tables/logistic_transfer}\takeaway{Fit logistic in the source country. Score the whole destination.}
+\begin{frame}{RBF support vector classifier}
+  \begin{itemize}
+    \item Uses a radial kernel, so the boundary between classes can curve.
+    \item The search uses $C$ of 0.1, 1 and 10, and gamma of scale, 0.03 and 0.1.
+    \item The score is a decision value, not a probability.
+    \item The default cut labels a respondent as a User when that score is at least 0.
+  \end{itemize}
 \end{frame}
 
-\begin{frame}{Association and predictive importance}
-\input{tables/association_and_prediction}\takeaway{Joint Holm correction across 24 attribute tests.}
+\begin{frame}{Random forest}
+  \begin{itemize}
+    \item Fits 200 trees and predicts by their vote.
+    \item Trees can use combinations of inputs.
+    \item The search uses depth 4 or unrestricted depth, leaf size 2 or 10, and a feature fraction of 0.5 or 1.
+    \item The default cut labels a respondent as a User when the vote share is at least 0.5.
+  \end{itemize}
 \end{frame}
 
-\begin{frame}{Semeron sensitivity}
-\input{tables/semeron_sensitivity}\takeaway{Exclusion removes eight respondents and changes stratified folds.}
+\begin{frame}{Training and held-out folds}
+  \begin{itemize}
+    \item Age and education keep their order. Nominal categories become indicators.
+    \item Psychological scores are scaled on the training rows of that fit.
+    \item Five stratified outer folds (seed 42): 1,508 train and 377 held out.
+    \item Three stratified inner folds (seed 43) choose settings by balanced accuracy.
+    \item Preprocessing and tuning use training rows only. Each respondent is held out once.
+  \end{itemize}
 \end{frame}
 
-\begin{frame}{Research conclusions}
-\begin{itemize}
-\item RBF SVC leads at 0.6103 mean balanced accuracy.
-\item Pooled User recall is 33.6\%.
-\item Combined inputs lead the logistic ablations.
-\item Both source-only geographic tests have weak User recall.
-\item Exploratory survey evidence. Independent validation remains open.
-\end{itemize}
+\partslide{Quality metrics}{One score for both classes}
+
+\begin{frame}{Balanced accuracy}
+  \[
+  \mathrm{BA}=\frac{r_U+r_N}{2}
+  \]
+  \begin{itemize}
+    \item $r_U$: share of Users who are predicted User.
+    \item $r_N$: share of Non-users who are predicted Non-user.
+  \end{itemize}
+  \medskip
+  Always predicting Non-user gives about \textbf{78\% accuracy} and \textbf{BA 0.50}.
+\end{frame}
+
+\partslide{Experiments and results}{Same folds for every comparison}
+
+\begin{frame}{Four families at the default cut}
+  \input{tables/model_comparison}
+  \slidecaption{Mean BA and SD use the five outer folds. Recall pools the held-out predictions.}
+\end{frame}
+
+\begin{frame}{Held-out logistic probabilities}
+  \chart{logistic_scores}
+  \centering\slidecaption{Saved default-cut logistic fits. Dashed line: probability 0.5. Teal lines: five train-chosen cuts, 0.173 to 0.226.}
+\end{frame}
+
+\begin{frame}{Two training-only decision rules}
+  \begin{itemize}
+    \item \textbf{Train-chosen cut.} Keep the saved fit. Move the cut using inner held-out scores from the outer training fold.
+    \item \textbf{Balanced weights.} Refit the same grid with equal total weight on the two classes. Keep the default cut.
+  \end{itemize}
+  \medskip
+  Outer-test labels are not used to place either rule.
+\end{frame}
+
+\begin{frame}{Selected decision-rule comparisons}
+  \input{tables/decision_comparison}
+  \slidecaption{Default-cut SVC is the predeclared reference. The paired interval versus balanced-weight logistic includes zero.}
+\end{frame}
+
+\begin{frame}{RBF SVC confusion counts}
+  \chart{confusion_operating_point}
+  \centering\slidecaption{Pooled held-out counts. Balanced weights miss fewer Users and flag more Non-users.}
+\end{frame}
+
+\begin{frame}{UK and USA holdouts}
+  \input{tables/svc_transfer}
+  \slidecaption{Train in one country, drop Country, score the other country once. This is not the five-fold mean.}
+\end{frame}
+
+\partslide{Conclusions}{Answer to the project goal}
+
+\begin{frame}{Findings and scope}
+  \begin{itemize}
+    \item The 12 inputs are associated with reported past-year use in this survey.
+    \item Default-cut SVC reaches mean BA 0.6103 and finds 33.6\% of Users.
+    \item Balanced-weight SVC reaches 0.7068 and finds 77.0\% of Users. User precision is 38.0\%.
+    \item UK--USA scores stay below the pooled balanced-weight result.
+  \end{itemize}
+  \medskip
+  These fits can guide a later survey. They are not a screen.
 \end{frame}
 
 \appendix
 
-\begin{frame}{Balanced accuracy}
-\[
-        \mathrm{BA}=\tfrac12\left(\frac{TP}{TP+FN}+\frac{TN}{TN+FP}\right)
-        \]
-        \begin{itemize}
-        \item $TP$: correctly classified Users.
-        \item $TN$: correctly classified Non-users.
-        \item $FN$: missed Users.
-        \item $FP$: Non-users classified as Users.
-        \end{itemize}
+\begin{frame}{Decision rules for logistic regression and the baseline}
+  \input{tables/decision_logistic}
+  \slidecaption{Outer-fold mean BA (SD). Recalls pool the held-out predictions.}
+\end{frame}
+
+\begin{frame}{Decision rules for RBF SVC}
+  \input{tables/decision_svm}
+  \slidecaption{Outer-fold mean BA (SD). Recalls pool the held-out predictions.}
+\end{frame}
+
+\begin{frame}{Decision rules for random forest}
+  \input{tables/decision_forest}
+  \slidecaption{Outer-fold mean BA (SD). Recalls pool the held-out predictions.}
 \end{frame}
 
 \begin{frame}{One original attribute at a time}
-\chart{single_attributes}
+  \chart{single_attributes}
+  \centering\slidecaption{Sensation seeking was strongest on its own at 0.5358 mean BA.}
 \end{frame}
 
-\begin{frame}{Country and yearly cocaine use}
-\chart{country_rates}
+\begin{frame}{Input groups in logistic regression}
+  \input{tables/feature_groups}
+  \slidecaption{The full set scored higher than the demographic or psychological group alone.}
 \end{frame}
 
-\begin{frame}{Training sample size for Logistic}
-\chart{learning_logistic}
-\end{frame}
-
-\begin{frame}{Training sample size for Random forest}
-\chart{learning_forest}
+\begin{frame}{RBF SVC permutation importance}
+  \chart{importance}
+  \centering\slidecaption{Age, Country and Impulsivity gave the largest drops when shuffled in held-out data.}
 \end{frame}
 
 \begin{frame}{PCA cutoffs}
-\[
-        r_j=\frac{\lambda_j}{\sum_{i=1}^{m}\lambda_i},\qquad
-        b_j=\frac{1}{m}\sum_{i=j}^{m}\frac{1}{i}
-        \]
-        \begin{itemize}
-        \item $\lambda_j$: decreasing eigenvalues. $m$: active columns.
-        \item $r_j$: variance fraction. $b_j$: Broken Stick expectation.
-        \item Kaiser: $r_j>1/m$. Broken Stick: leading $r_j\ge b_j$.
-        \item Condition Number: $\lambda_j\ge \lambda_1/10$.
-        \end{itemize}
+  \[
+  r_j=\frac{\lambda_j}{\sum_{i=1}^{m}\lambda_i},\qquad
+  b_j=\frac{1}{m}\sum_{i=j}^{m}\frac{1}{i}.
+  \]
+  \begin{itemize}
+    \item $i,j$ index components. $m$ counts active columns.
+    \item $\lambda_j$ is eigenvalue $j$ in descending order.
+    \item $r_j$ is the variance fraction. $b_j$ is the Broken Stick expectation.
+    \item Kaiser keeps $r_j>1/m$. Broken Stick keeps leading terms with $r_j\ge b_j$.
+    \item Condition Number keeps $\lambda_j\ge \lambda_1/10$.
+  \end{itemize}
 \end{frame}
 
-\begin{frame}{Within-country nested evaluation}
-\input{tables/within_country}
+\begin{frame}{Fold-fitted PCA results}
+  \input{tables/pca_comparison}
+  \slidecaption{The scaling-only control keeps all active columns. All transformations fit inside training.}
+\end{frame}
+
+\begin{frame}{Learning curve for RBF SVC}
+  \chart{learning_svm}
+  \centering\slidecaption{Shading shows variation across held-out folds.}
+\end{frame}
+
+\begin{frame}{Learning curve for logistic regression}
+  \chart{learning_logistic}
+  \centering\slidecaption{The outer test sets stay fixed as the training sample grows.}
+\end{frame}
+
+\begin{frame}{Learning curve for random forest}
+  \chart{learning_forest}
+  \centering\slidecaption{Each training size uses its own inner tuning.}
+\end{frame}
+
+\begin{frame}{Transfer with balanced weights}
+  \input{tables/balanced_weight_transfer}
+  \slidecaption{Paired changes use the same destination respondents.}
+\end{frame}
+
+\begin{frame}{Transfer with a source-chosen cut}
+  \input{tables/threshold_transfer}
+  \slidecaption{Each cut uses inner held-out scores from the source country.}
 \end{frame}
 
 \begin{frame}{Geographic control with raw scores}
-\input{tables/raw_score_transfer}
+  \input{tables/raw_score_transfer}
+  \slidecaption{This check learns scaling for raw psychological scores in the source country.}
 \end{frame}
 
-\begin{frame}{Statistical tests}
-\begin{itemize}
-\item Ordered levels and scores use Mann--Whitney tests.
-\item Nominal levels use fixed-margin Monte Carlo tests.
-\item Effects use rank-biserial correlation or Cramer's V.
-\item Grouped logistic uses HC0 block Wald tests.
-\item Separate Holm correction covers 17 coefficient tests.
-\end{itemize}
+\begin{frame}{Semeron sensitivity}
+  \input{tables/semeron_sensitivity}
+  \slidecaption{Excluding eight respondents changes both the cohort and its stratified folds.}
 \end{frame}
 
 \begin{frame}{Model settings searched}
-\begin{itemize}
-\item Logistic L2 alpha: 100, 10, 1, 0.1.
-\item RBF SVC C: 0.1, 1, 10. Gamma: scale, 0.03, 0.1.
-\item Random forest: 200 trees, depth 4 or unrestricted.
-\item Leaf size: 2 or 10. Feature fraction: 0.5 or 1.0.
-\end{itemize}
+  \begin{itemize}
+    \item Logistic L2 alpha values were 100, 10, 1 and 0.1.
+    \item RBF SVC used $C$ values of 0.1, 1 and 10 and gamma values of scale, 0.03 and 0.1.
+    \item Random forest used 200 trees and depth 4 or unrestricted depth.
+    \item Minimum leaf sizes were 2 and 10. Feature fractions were 0.5 and 1.0.
+  \end{itemize}
 \end{frame}
 
 \begin{frame}{Data and course sources}
-\begin{itemize}
-\item Fehrman, Egan and Mirkes (2019), University of Leicester.
-\item DOI 10.25392/leicester.data.c.4337687.v1. CC BY 4.0.
-\item PCA rules from Lecture 4--3, slide 36.
-\item Complete effects, errors and provenance in the cocaine report.
-\end{itemize}
+  \begin{itemize}
+    \item Fehrman, Egan and Mirkes (2019), \emph{Drug consumption, collected online in 2011--2012}. University of Leicester. CC BY 4.0.
+    \item \href{https://doi.org/10.25392/leicester.data.c.4337687.v1}{DOI 10.25392/leicester.data.c.4337687.v1} and accompanying \texttt{DBDescription.pdf}.
+    \item PCA conventions follow Lecture 4--3, slide 36.
+    \item The Coke report contains the methods and verified result tables.
+  \end{itemize}
 \end{frame}
+
 \end{document}

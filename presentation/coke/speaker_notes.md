@@ -1,203 +1,181 @@
-# Cocaine presentation
+# Coke classification speaker notes
 
-The main talk is 15 minutes. Supplementary slides support five minutes of Q&A.
+Main talk **15:00** across slides 1–26. Five of those slides are title-only section landmarks: Data, Models, Quality metrics, Experiments and results, Conclusions. The project goal is a normal slide, not a landmark. Slides 27–43 are for five minutes of Q&A.
 
-## Slide 1 — Past-year cocaine use
+## Slide 1. Past-year cocaine use
 
-0.8 minutes
+**0:00–0:20**
 
-The year is relative to each 2011–2012 response. The instructor’s yearly definition applies to one binary Coke target. The study assesses reported consumption and possible research value.
+This is a classification study of one survey column, cocaine. We ask whether demographics and psychological scores can separate people who reported use in the last year from people who did not.
 
-Evidence — AGENTS.md, configs/experiment.yaml, DBDescription.pdf
+## Slide 2. Project goal
 
-## Slide 2 — Yearly class balance
+**0:20–1:15**
 
-0.8 minutes
+The outcome is the source column Coke. A User reported use in the last 12 months, codes CL3 through CL6. A Non-user did not, codes CL0 through CL2. The inputs are five demographic attributes and seven psychological scores. The use of the result is to decide which associations are worth measuring again in a new survey. The label is what the respondent reported. It is not a diagnosis and it does not identify a cause.
 
-Cocaine is the requested target. Rank uses distance of the yearly User fraction from 0.5. Eight Semeron endorsements remain in the main cohort and are examined separately.
+## Slide 3. Data
 
-Evidence — balance_ranking.csv, additional_audit.json
+**1:15–1:23**
 
-## Slide 3 — Input preparation
+First, the sample itself.
 
-1.0 minutes
+## Slide 4. Survey and yearly labels
 
-Thresholds retain order without assuming numerical category distances. One-hot preserves nominal categories and training scaling supports distance and penalty models. Source mappings and checksums were verified. No imputation or feature engineering was needed.
+**1:23–2:08**
 
-Evidence — value_audit.csv, additional_audit.json, src/preprocessing.py
+There are 1,885 respondents from an online survey in 2011 and 2012. Coke records how recently cocaine use was reported, and the released rows have no missing values. The yearly split gives 417 Users, 22.12 percent, and 1,468 Non-users. That imbalance is the main fact about the label.
 
-## Slide 4 — Age and yearly cocaine use
+## Slide 5. Twelve predictors
 
-0.8 minutes
+**2:08–2:48**
 
-Compare age groups together with their sizes and uncertainty. This exploratory view motivates testing Age. The report contains all demographic and psychological distributions. Recruitment was online and group percentages are not population estimates.
+On the left are age, gender, education, country and ethnicity. On the right are neuroticism, extraversion, openness, agreeableness, conscientiousness, impulsivity and sensation seeking. The record ID and the answers about other drugs are not inputs. Semeron is a fictitious drug used as a quality check.
 
-Evidence — eda_category_rates.csv
+## Slide 6. Reported use by age
 
-## Slide 5 — Nested evaluation
+**2:48–3:28**
 
-1.2 minutes
+The youngest group, 18 to 24, has 643 people and a User rate of 35.1 percent. The rate steps down in the older groups. The bars are Wilson intervals. The oldest group is small, which is why its interval is wide.
 
-Equal class weighting prevents the 77.88% Non-user majority from dominating the measure. Same per-target splits apply to variants. Use default thresholds. The two errors are false reports of use and missed reports of use.
+## Slide 7. Reported use by country
 
-Evidence — configs/experiment.yaml, Coke__svm__all_splits.json
+**3:28–4:03**
 
-## Slide 6 — Classifier comparison
+The UK is the largest country group, 1,044 people, with a User rate of 12.6 percent. The USA group has 557 people and a rate of 35.4 percent. Several other countries are much smaller. These are sample rates, not national prevalence.
 
-1.4 minutes
+## Slide 8. Associations beside age and country
 
-RBF SVC had the highest observed mean balanced accuracy (0.6103) and detected 33.6% of Users in pooled held-out predictions. L2 logistic shrinkage handles rare indicators. RBF SVC allows local nonlinear structure. The forest estimates interactions and uses finite depth and leaf-size options to control variance. The highest mean is a family choice made on observed outer results.
+**4:03–4:38**
 
-Evidence — multisubstance_summary.csv, configs/experiment.yaml
+Among men in the sample, 28.7 percent reported use, compared with 15.5 percent among women. Sensation seeking has the largest rank difference, plus 0.423, so Users tend to rank higher. Impulsivity goes the same way. Conscientiousness goes the other way. The groups still overlap, so a visible association is not yet a prediction.
 
-## Slide 7 — Predictive feature importance
+## Slide 9. Limits of this sample
 
-1.0 minutes
+**4:38–5:13**
 
-Each original input is shuffled as a group across its encoded columns in held-out folds. This measures a contribution to one fitted family. The six largest mean drops are shown. Correlated inputs can share information. One-input classifiers in the supplement address a separate question.
+The survey was collected online in 2011 and 2012. Users are about one respondent in five. Age 65+ has 18 people and no Users. Eight people endorsed Semeron, and the primary analysis keeps them. There are no missing values and no duplicate IDs.
 
-Evidence — permutation_importance.csv, single_attribute_summary.csv
+## Slide 10. Models
 
-## Slide 8 — Feature groups
+**5:13–5:21**
 
-1.1 minutes
+Next, the four families, and then how they are trained.
 
-All 12 attributes has the highest observed logistic mean. Refitted ablations allow other attributes to compensate. Psychological-only and demographic-only models are separate runs with the same tests and tuning grid.
+## Slide 11. Majority baseline
 
-Evidence — ablation_summary.csv, reduced_selection_frequency.csv, paired_feature_comparisons.csv
+**5:21–5:53**
 
-## Slide 9 — Training sample size
+The baseline always says Non-user. It does not use the 12 inputs. It finds no Users and labels every Non-user correctly. Ordinary accuracy is about 78 percent. The other models have to beat this rule on balanced accuracy, which we will define in a moment.
 
-1.0 minutes
+## Slide 12. L2 logistic regression
 
-Held-out RBF SVC BA rises from 0.5613 to 0.6103 across observed sizes. Retune at each size and keep outer tests fixed. The large train/test gap indicates variance or memorization. Additional data may help. The curves cannot establish sample sufficiency.
+**5:53–6:28**
 
-Evidence — learning_curve_summary.csv
+Logistic regression adds a weight for each encoded input and turns the sum into a probability. An L2 penalty keeps the weights from becoming large. The inner search tries alpha 100, 10, 1 and 0.1. The model does not build interactions by itself. At the default cut, probability 0.5 or higher means User.
 
-## Slide 10 — Classification with PCA
+## Slide 13. RBF support vector classifier
 
-1.2 minutes
+**6:28–7:03**
 
-Changes from the matched control are Kaiser -0.0218, Broken Stick -0.0309, Condition Number -0.0062. Only the condition criterion stays within the descriptive 0.01 tolerance. See course formulas in the appendix. Descriptive PCA dimensions are 15, 2 and 25. Paired intervals condition on fixed predictions and cannot establish non-inferiority.
+The support vector classifier uses a radial kernel, so the boundary can curve. The search covers C of 0.1, 1 and 10, and gamma of scale, 0.03 and 0.1. Its output is a decision score, not a probability. The default cut is a score of zero.
 
-Evidence — pca_classification_summary.csv, pca_fold_dimensions.csv, Lecture 4–3 slide 36
+## Slide 14. Random forest
 
-## Slide 11 — Geographic transfer
+**7:03–7:38**
 
-1.2 minutes
+The forest uses 200 trees and a vote. Trees can combine inputs. The search covers depth 4 or no depth limit, leaf size 2 or 10, and using half or all of the features at each split. The default cut is a vote share of 0.5.
 
-All three families are evaluated in each direction without Country. These are same-survey held-out domains. The intervals condition on fixed destination predictions. The within-country and raw-score transfer tables are in the appendix. Source size and support differ.
+## Slide 15. Training and held-out folds
 
-Evidence — transfer_summary.csv, raw_score_transfer_summary.csv, within_country_summary.csv
+**7:38–8:33**
 
-## Slide 12 — Association and predictive importance
+Age and education keep their order. Country, gender and ethnicity become indicators. The seven scores are scaled using only the training rows of that fit. We use five stratified outer folds with seed 42: 1,508 people to train and 377 held out. Inside training, three stratified folds with seed 43 choose the settings by balanced accuracy. Every respondent is held out once. The same split is used for every family.
 
-1.2 minutes
+## Slide 16. Quality metrics
 
-Adjusted associations come from a separate 18-column grouped logistic fit using HC0 Wald tests. Rank-biserial or Cramer’s V and pointwise intervals describe univariate effects. The report gives all tests and adjusted odds ratios. The distinction between fixed-model permutation and conditional association explains why the lists differ.
+**8:33–8:41**
 
-Evidence — attribute_inference.csv, logistic_inference_coefficients.csv, permutation_importance.csv
+The comparison uses one metric.
 
-## Slide 13 — Semeron sensitivity
+## Slide 17. Balanced accuracy
 
-0.8 minutes
+**8:41–9:26**
 
-The largest absolute mean BA change is 0.0136. The control captures possible overclaiming. Aggregate stability does not validate any record individually.
+Balanced accuracy averages User recall and Non-user recall. User recall is the share of reported Users that the model finds. Non-user recall is the share of Non-users it leaves as Non-users. Predicting Non-user for everyone is right about 78 percent of the time and scores 0.50 on this metric. Mean balanced accuracy later in the talk is the average of the five outer folds.
 
-Evidence — sensitivity_summary.csv, additional_audit.json
+## Slide 18. Experiments and results
 
-## Slide 14 — Research conclusions
+**9:26–9:34**
 
-1.5 minutes
+All of the following comparisons use those same held-out respondents, except the country holdout, which is a separate split.
 
-RBF SVC had the highest observed mean balanced accuracy (0.6103) and detected 33.6% of Users in pooled held-out predictions. Full-cohort refit settings are C=10.0, gamma=0.1. This refit quotes the earlier nested estimate. Errors, geographic transport and lack of an independent cohort limit application. The study does not demonstrate a clinical or causal effect.
+## Slide 19. Four families at the default cut
 
-Evidence — recommendations.json, multisubstance_summary.csv, transfer_summary.csv
+**9:34–10:24**
 
-## Slide 15 — Balanced accuracy
+The majority baseline is 0.5000. Logistic regression is 0.5867 and the forest is 0.5891. The default-cut SVC is the highest of these four, at 0.6103. Its User recall is 0.3357 and its Non-user recall is 0.8849. The numbers in parentheses are the standard deviation of the five outer scores.
 
-Q&A
+## Slide 20. Held-out logistic probabilities
 
-The majority baseline has BA 0.5. Both recalls receive equal weight.
+**10:24–11:04**
 
-Evidence — src/evaluation.py
+These are held-out probabilities from the saved default-cut logistic fits. The dashed line is 0.5. Most probabilities, including most Users, sit to the left of it. The teal lines, from 0.173 to 0.226, are cuts chosen on training scores only.
 
-## Slide 16 — One original attribute at a time
+## Slide 21. Two training-only decision rules
 
-Q&A
+**11:04–11:44**
 
-The models are logistic with the shared settings and splits. Each original input keeps all of its encoded columns.
+One rule keeps the saved model and moves the cut using inner held-out scores from the outer training fold. The other refits the same grid with balanced class weights and keeps the default cut. Neither rule looks at the outer-test labels.
 
-Evidence — single_attribute_summary.csv
+## Slide 22. Selected decision-rule comparisons
 
-## Slide 17 — Country and yearly cocaine use
+**11:44–12:34**
 
-Q&A
+The table keeps the majority baseline, the default-cut SVC at 0.6103, the balanced-weight SVC at 0.7068, and balanced-weight logistic at 0.7048. The paired interval between those last two includes zero. The logistic train-chosen cut, 0.7042, is in the appendix with the rest of the rules.
 
-Sample proportions and Wilson intervals describe the released cohort. Numbers in parentheses give group size.
+## Slide 23. RBF SVC confusion counts
 
-Evidence — eda_category_rates.csv
+**12:34–13:19**
 
-## Slide 18 — Training sample size for Logistic
+The left panel is the default cut: 277 missed Users and 169 Non-users flagged as Users. The right panel is the same family with balanced weights: 96 missed Users and 523 false Users. User recall moves from 33.6 percent to 77.0 percent.
 
-Q&A
+## Slide 24. UK and USA holdouts
 
-Training and held-out means at each retuned training size. The shaded region is held-out fold SD.
+**13:19–13:59**
 
-Evidence — learning_curve_summary.csv
+Training in the UK and testing in the USA, then the reverse, is not the five-fold average. Country is left out. Default-cut SVC scores 0.5466 and 0.5695. Balanced weights, tuned in the source country, score 0.5939 and 0.6749. Both stay below the pooled 0.7068.
 
-## Slide 19 — Training sample size for Random forest
+## Slide 25. Conclusions
 
-Q&A
+**13:59–14:07**
 
-Training and held-out means at each retuned training size. The shaded region is held-out fold SD.
+This is the answer to the question on the goal slide.
 
-Evidence — learning_curve_summary.csv
+## Slide 26. Findings and scope
 
-## Slide 20 — PCA cutoffs
+**14:07–15:00**
 
-Q&A
+The 12 inputs are associated with reported past-year use in this survey. At the default cut, the SVC reaches mean balanced accuracy 0.6103 and finds about a third of Users. Balanced class weights raise that to 0.7068 and find 77 percent of Users, while only 38 percent of the people it flags reported use. Scores on the UK and USA holdouts are lower than the pooled result. The fits can guide a later survey. They are not a screen. Thank you.
 
-The largest eigenvalue is lambda 1. The inclusive condition boundary follows lecture slide 36. Descriptive dimensions are 15, 2, 25.
+## Q&A appendix
 
-Evidence — Lecture 4–3 slide 36, pca_eigenvalues.csv
-
-## Slide 21 — Within-country nested evaluation
-
-Q&A
-
-Eligible groups have at least 50 respondents and at least 15 from each class. UK and USA use all three families. Other eligible groups use logistic.
-
-Evidence — within_country_summary.csv
-
-## Slide 22 — Geographic control with raw scores
-
-Q&A
-
-The two logistic runs use raw psychological score sums or counts so the source-supplied full-survey quantification is absent.
-
-Evidence — raw_score_transfer_summary.csv
-
-## Slide 23 — Statistical tests
-
-Q&A
-
-The report states bootstrap draw counts, grouping of rare categories and assumptions on observations. Coefficients and effects have pointwise intervals.
-
-Evidence — attribute_inference.csv, logistic_inference_coefficients.csv
-
-## Slide 24 — Model settings searched
-
-Q&A
-
-Alpha is inverse C. C controls SVC penalty and gamma controls kernel width. The grid preserves the established project protocol.
-
-Evidence — configs/experiment.yaml, outer_fold_settings table in the report
-
-## Slide 25 — Data and course sources
-
-Q&A
-
-Data source, methodology and evidence are reproducible through the repository commands.
-
-Evidence — data/README.md, reports/coke/coke_report.tex
+| Slide | Topic | Talking point |
+| --- | --- | --- |
+| 27 | Decision rules for logistic regression and the baseline | Train-chosen logistic cut 0.7042. Balanced-weight logistic 0.7048. |
+| 28 | Decision rules for RBF SVC | Moving only the SVC cut reaches 0.6528. Balanced weights reach 0.7068. |
+| 29 | Decision rules for random forest | The four forest rules. The paired comparisons are in the report. |
+| 30 | One original attribute at a time | Sensation seeking alone reached 0.5358 mean BA. |
+| 31 | Input groups in logistic regression | Demographics 0.5273, psychological scores 0.5409, all 12 inputs 0.5867. |
+| 32 | RBF SVC permutation importance | Default-cut SVC. Largest drops: Age, Country, Impulsivity. |
+| 33 | PCA cutoffs | Kaiser, Broken Stick, and Condition Number with constant 10, Lecture 4–3 slide 36. |
+| 34 | Fold-fitted PCA results | Dimension reduction does not raise the logistic control. |
+| 35 | Learning curve for RBF SVC | Default-cut SVC from about 150 training rows to 1,508. |
+| 36 | Learning curve for logistic regression | The outer tests stay fixed as the training sample grows. |
+| 37 | Learning curve for random forest | Training scores stay above held-out scores. |
+| 38 | Transfer with balanced weights | All three families. USA to UK SVC reaches 0.6749. |
+| 39 | Transfer with a source-chosen cut | The cut uses source training scores only. |
+| 40 | Geographic control with raw scores | Scaling is learned in the source country from raw psychological scores. |
+| 41 | Semeron sensitivity | Dropping eight respondents changes the cohort and the folds. |
+| 42 | Model settings searched | The grids named on the model slides. |
+| 43 | Data and course sources | Fehrman, Egan and Mirkes (2019). The report has the full tables. |

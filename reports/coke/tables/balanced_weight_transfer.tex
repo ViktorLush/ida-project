@@ -1,0 +1,22 @@
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-10\tabcolsep\relax}
+\fontsize{9.5}{12}\selectfont
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.18000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.16000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.15000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.16000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.16000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.19000\tablecontentwidth}@{}}
+\caption{Balanced weight transfer}\\
+\toprule
+\textbf{Direction} & \textbf{Family} & \textbf{Default BA} & \textbf{Balanced BA} & \textbf{Paired change} & \textbf{95\% interval} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Direction} & \textbf{Family} & \textbf{Default BA} & \textbf{Balanced BA} & \textbf{Paired change} & \textbf{95\% interval} \\
+\midrule\endhead
+\bottomrule\endfoot
+\bottomrule\endlastfoot
+UK to USA & Logistic & 0.5736 & 0.5872 & +0.0136 & [-0.030, 0.056] \\
+UK to USA & RBF SVC & 0.5466 & 0.5939 & +0.0473 & [0.005, 0.089] \\
+UK to USA & Random forest & 0.5510 & 0.5964 & +0.0453 & [0.002, 0.087] \\
+USA to UK & Logistic & 0.5743 & 0.6512 & +0.0770 & [0.039, 0.118] \\
+USA to UK & RBF SVC & 0.5695 & 0.6749 & +0.1054 & [0.050, 0.160] \\
+USA to UK & Random forest & 0.5587 & 0.6102 & +0.0515 & [0.021, 0.085] \\
+\end{longtable}
+\endgroup

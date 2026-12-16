@@ -1,6 +1,6 @@
 # Data
 
-Keep original files unchanged in `raw/` and write any derived tables to `processed/`.
+Keep original files unchanged in `raw/` and write Coke experiment tables to `outputs/tables/extensions/coke/`.
 
 ## Source
 

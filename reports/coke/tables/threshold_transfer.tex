@@ -1,0 +1,22 @@
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-10\tabcolsep\relax}
+\fontsize{9.5}{12}\selectfont
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.18000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.16000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.15000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.17000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.16000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.18000\tablecontentwidth}@{}}
+\caption{Threshold transfer}\\
+\toprule
+\textbf{Direction} & \textbf{Family} & \textbf{Default BA} & \textbf{Train-chosen BA} & \textbf{Paired change} & \textbf{95\% interval} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Direction} & \textbf{Family} & \textbf{Default BA} & \textbf{Train-chosen BA} & \textbf{Paired change} & \textbf{95\% interval} \\
+\midrule\endhead
+\bottomrule\endfoot
+\bottomrule\endlastfoot
+UK to USA & Logistic & 0.5736 & 0.5572 & -0.0164 & [-0.059, 0.026] \\
+USA to UK & Logistic & 0.5743 & 0.6544 & +0.0801 & [0.040, 0.123] \\
+UK to USA & RBF SVC & 0.5466 & 0.5545 & +0.0079 & [-0.030, 0.046] \\
+USA to UK & RBF SVC & 0.5695 & 0.5345 & -0.0350 & [-0.073, 0.004] \\
+UK to USA & Random forest & 0.5510 & 0.5753 & +0.0243 & [-0.021, 0.066] \\
+USA to UK & Random forest & 0.5587 & 0.6124 & +0.0537 & [0.009, 0.099] \\
+\end{longtable}
+\endgroup

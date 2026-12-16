@@ -75,7 +75,7 @@ class FeaturePreparationTests(unittest.TestCase):
         self.assertEqual(len(frame), 3)
 
     def test_identifier_and_responses_are_rejected(self):
-        for column in ["ID", "Cannabis", "Semer"]:
+        for column in ["ID", "Coke", "Semer"]:
             with self.assertRaises(ValueError):
                 make_preprocessor([column])
 

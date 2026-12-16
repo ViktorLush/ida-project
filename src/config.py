@@ -16,9 +16,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "configs" / "experiment.yaml"
 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=2)
 def load_config(path: str | Path | None = None) -> dict[str, Any]:
-    """Load experiment.yaml. Pass a path only in tests."""
+    """Load the common experiment settings or the specified YAML."""
     config_path = Path(path) if path is not None else DEFAULT_CONFIG_PATH
     if not config_path.exists():
         raise FileNotFoundError(f"Config not found: {config_path}")

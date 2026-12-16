@@ -1,0 +1,31 @@
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-8\tabcolsep\relax}
+\fontsize{9.5}{12}\selectfont
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.16000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.24000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.28000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.16000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.16000\tablecontentwidth}@{}}
+\caption{Decision paired intervals}\\
+\toprule
+\textbf{Family} & \textbf{Rule} & \textbf{Reference} & \textbf{Paired BA change} & \textbf{95\% interval} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Family} & \textbf{Rule} & \textbf{Reference} & \textbf{Paired BA change} & \textbf{95\% interval} \\
+\midrule\endhead
+\bottomrule\endfoot
+\bottomrule\endlastfoot
+Logistic & Train-chosen cut & Same family, default cut & +0.1175 & [0.0901, 0.1433] \\
+Logistic & Train-chosen cut & RBF SVC, default cut & +0.0939 & [0.0646, 0.1207] \\
+Logistic & Balanced weights & Same family, default cut & +0.1181 & [0.0927, 0.1444] \\
+Logistic & Balanced weights & RBF SVC, default cut & +0.0944 & [0.0664, 0.1218] \\
+Logistic & Balanced + chosen cut & Same family, default cut & +0.1178 & [0.0909, 0.1431] \\
+Logistic & Balanced + chosen cut & RBF SVC, default cut & +0.0942 & [0.0671, 0.1219] \\
+RBF SVC & Train-chosen cut & Same family, default cut & +0.0425 & [0.0191, 0.0656] \\
+RBF SVC & Balanced weights & Same family, default cut & +0.0965 & [0.0669, 0.1235] \\
+RBF SVC & Balanced + chosen cut & Same family, default cut & +0.0919 & [0.0637, 0.1195] \\
+Random forest & Train-chosen cut & Same family, default cut & +0.1116 & [0.0849, 0.1374] \\
+Random forest & Train-chosen cut & RBF SVC, default cut & +0.0904 & [0.0625, 0.1172] \\
+Random forest & Balanced weights & Same family, default cut & +0.1146 & [0.0886, 0.1419] \\
+Random forest & Balanced weights & RBF SVC, default cut & +0.0934 & [0.0649, 0.1207] \\
+Random forest & Balanced + chosen cut & Same family, default cut & +0.1115 & [0.0853, 0.1383] \\
+Random forest & Balanced + chosen cut & RBF SVC, default cut & +0.0902 & [0.0615, 0.1177] \\
+\end{longtable}
+\endgroup

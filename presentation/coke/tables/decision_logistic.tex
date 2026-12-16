@@ -1,0 +1,15 @@
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-8\tabcolsep\relax}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\RaggedRight\arraybackslash}p{0.18000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.27000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.23000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.16000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.16000\tablecontentwidth}@{}}
+\toprule
+\textbf{Family} & \textbf{Rule} & \textbf{Mean BA (SD)} & \textbf{User recall} & \textbf{Non-user\newline recall} \\
+\midrule
+Majority & Default cut & 0.5000 (0.0000) & 0.0000 & 1.0000 \\
+Logistic & Default cut & 0.5867 (0.0204) & 0.2374 & 0.9360 \\
+Logistic & Train-chosen cut & 0.7042 (0.0200) & 0.7578 & 0.6505 \\
+Logistic & Balanced weights & 0.7048 (0.0242) & 0.7194 & 0.6901 \\
+Logistic & Balanced + chosen cut & 0.7046 (0.0259) & 0.7482 & 0.6608 \\
+\bottomrule\end{tabular}
+\endgroup

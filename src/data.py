@@ -53,7 +53,6 @@ SUBSTANCE_COLS = [
     "Semer",
     "VSA",
 ]
-REAL_SUBSTANCE_COLS = [col for col in SUBSTANCE_COLS if col != "Semer"]
 FICTITIOUS_SUBSTANCE_COL = "Semer"
 EXPECTED_COLUMNS = [ID_COL, *INPUT_COLS, *SUBSTANCE_COLS]
 
@@ -66,28 +65,6 @@ CONSUMPTION_MEANINGS = {
     "CL4": "Used in Last Month",
     "CL5": "Used in Last Week",
     "CL6": "Used in Last Day",
-}
-
-SUBSTANCE_LABELS = {
-    "Alcohol": "Alcohol",
-    "Amphet": "Amphetamines",
-    "Amyl": "Amyl nitrite",
-    "Benzos": "Benzodiazepines",
-    "Caff": "Caffeine",
-    "Cannabis": "Cannabis",
-    "Choc": "Chocolate",
-    "Coke": "Cocaine",
-    "Crack": "Crack",
-    "Ecstasy": "Ecstasy",
-    "Heroin": "Heroin",
-    "Ketamine": "Ketamine",
-    "Legalh": "Legal highs",
-    "LSD": "LSD",
-    "Meth": "Methadone",
-    "Mushrooms": "Magic mushrooms",
-    "Nicotine": "Nicotine",
-    "Semer": "Semeron (fictitious control)",
-    "VSA": "Volatile substance abuse",
 }
 
 AGE_CODES = {

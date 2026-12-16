@@ -9,20 +9,16 @@ from sklearn.metrics import (balanced_accuracy_score, confusion_matrix,
                              accuracy_score, precision_score, recall_score, f1_score)
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 
-from src.config import PROJECT_ROOT, load_config
+from src.config import load_config
+from src.data import INPUT_COLS
+from src.extension_config import MODELS, TABLES, extension_config
 from src.preprocessing import yearly_user_flag
 
-TABLES = PROJECT_ROOT / "outputs/tables"
-MODELS = PROJECT_ROOT / "outputs/models"
-
-
 def selected_target():
-    """Require one real target fixed after EDA, never silently default it."""
-    from src.data import REAL_SUBSTANCE_COLS
-    selected = load_config()["target"]["selected"]
-    if len(selected) != 1 or selected[0] not in REAL_SUBSTANCE_COLS:
-        raise ValueError("Exactly one real-substance target must be selected")
-    return selected[0]
+    """Require the course's fixed Coke target."""
+    if load_config()["target"]["selected"] != ["Coke"]:
+        raise ValueError("Coke is the only supported classification target")
+    return "Coke"
 
 
 def nested_splits(y, config=None):
@@ -43,24 +39,6 @@ def nested_splits(y, config=None):
     return plan
 
 
-def save_split_plan(frame, tag="primary", target=None, output_dir=None):
-    """Persist participant IDs and all training/tuning/test memberships."""
-    target = target or selected_target()
-    directory = TABLES if output_dir is None else output_dir
-    y = yearly_user_flag(frame[target]).to_numpy()
-    ids = frame.ID.to_numpy()
-    plan = []
-    for fold, (train, test, inside) in enumerate(nested_splits(y), 1):
-        plan.append(dict(fold=fold, train_ids=ids[train].tolist(), test_ids=ids[test].tolist(),
-                         inner=[dict(train_ids=ids[train[a]].tolist(),
-                                     validation_ids=ids[train[b]].tolist()) for a,b in inside]))
-    payload = dict(target=target, ids=ids.tolist(), labels=y.tolist(),
-                   protocol=load_config()["evaluation"], random_seed=load_config()["random_seed"], folds=plan)
-    directory.mkdir(parents=True, exist_ok=True)
-    (directory / f"{tag}_splits.json").write_text(json.dumps(payload,indent=2)+'\n')
-    return payload
-
-
 def score_predictions(y, predicted):
     """One primary quality measure plus fixed-threshold error diagnostics."""
     tn, fp, fn, tp = confusion_matrix(y,predicted,labels=[0,1]).ravel()
@@ -79,7 +57,6 @@ def stratified_training_prefix(train, y, fraction, fold):
         raise ValueError("Training fraction must be in (0, 1]")
     if fraction == 1:
         return train
-    from src.extension_config import extension_config
     rng = np.random.default_rng(load_config()["random_seed"] +
                                 extension_config()["learning"]["subset_seed_offset"] + fold)
     chosen = []
@@ -117,20 +94,22 @@ def fitted_pipeline_state(pipeline):
     return state
 
 
-def evaluate_nested(frame, pipeline, param_grid, attributes, tag, *, target=None,
-                    output_dir=None, model_dir=None, train_fraction=1.0):
+def evaluate_nested(frame, pipeline, param_grid, attributes, tag, *, output_dir=None, model_dir=None, train_fraction=1.0):
     """Tune only within each outer training fold and predict each test row once.
 
     An empty grid gives an untuned baseline under exactly the same outer splits.
     Saved inner search scores are tuning diagnostics, never reported test quality.
     """
     protocol = load_config()["evaluation"]
-    from src.data import REAL_SUBSTANCE_COLS
-    target = target or selected_target()
-    if target not in REAL_SUBSTANCE_COLS:
-        raise ValueError("Target must be a documented real substance")
+    target = selected_target()
+    if not attributes or not set(attributes).issubset(INPUT_COLS):
+        raise ValueError("Use only the documented predictor columns")
     directory = TABLES if output_dir is None else output_dir
     models = MODELS if model_dir is None else model_dir
+    if tag.endswith("__all") and (any(directory.glob(f"{tag}_*")) or any(models.glob(f"{tag}_*"))):
+        raise FileExistsError(f"Refusing to overwrite existing primary artifacts for {tag}")
+    if protocol["threshold"] != "estimator_default":
+        raise ValueError("Nested model fitting uses the estimator default cut")
     if protocol["scoring"] != "balanced_accuracy":
         raise ValueError("The predeclared selection measure is balanced_accuracy")
     X = frame.loc[:,attributes].reset_index(drop=True)

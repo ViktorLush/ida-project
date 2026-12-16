@@ -24,16 +24,15 @@ from src.data import (
     FICTITIOUS_SUBSTANCE_COL,
     ID_COL,
     INPUT_COLS,
-    REAL_SUBSTANCE_COLS,
     SUBSTANCE_COLS,
-    SUBSTANCE_LABELS,
     decode_demographic,
     load_original,
     load_quantified,
 )
 from src.preprocessing import yearly_user_flag
 
-OUTPUT_DIR = PROJECT_ROOT / "outputs" / "tables"
+from src.evaluation import selected_target
+from src.extension_config import TABLES as OUTPUT_DIR
 SUMMARY_PATH = OUTPUT_DIR / "data_checks.json"
 COUNTS_PATH = OUTPUT_DIR / "yearly_user_counts.csv"
 
@@ -137,35 +136,15 @@ def run_checks() -> dict:
 
     dtypes = {col: str(dtype) for col, dtype in frame.dtypes.items()}
 
-    rows = []
-    for column in REAL_SUBSTANCE_COLS:
-        flag = yearly_user_flag(frame[column])
-        n_user = int(flag.sum())
-        n_nonuser = int(len(flag) - n_user)
-        rows.append(
-            {
-                "substance": column,
-                "label": SUBSTANCE_LABELS[column],
-                "fictitious": False,
-                "n_nonuser": n_nonuser,
-                "n_user": n_user,
-                "prop_nonuser": n_nonuser / len(flag),
-                "prop_user": n_user / len(flag),
-            }
-        )
-    semer_flag = yearly_user_flag(frame[FICTITIOUS_SUBSTANCE_COL])
-    rows.append(
-        {
-            "substance": FICTITIOUS_SUBSTANCE_COL,
-            "label": SUBSTANCE_LABELS[FICTITIOUS_SUBSTANCE_COL],
-            "fictitious": True,
-            "n_nonuser": int(len(semer_flag) - semer_flag.sum()),
-            "n_user": int(semer_flag.sum()),
-            "prop_nonuser": float(1 - semer_flag.mean()),
-            "prop_user": float(semer_flag.mean()),
-        }
-    )
-    counts_table = pd.DataFrame(rows)
+    target = selected_target()
+    flag = yearly_user_flag(frame[target])
+    n_user = int(flag.sum())
+    counts_table = pd.DataFrame([{
+        "target": target,
+        "n_user": n_user,
+        "n_nonuser": len(flag) - n_user,
+        "user_fraction": float(flag.mean()),
+    }])
 
     summary = {
         "n_rows": int(len(frame)),
@@ -200,7 +179,7 @@ def main() -> int:
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     SUMMARY_PATH.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    counts.to_csv(COUNTS_PATH, index=False, float_format="%.4f")
+    counts.to_csv(COUNTS_PATH, index=False)
 
     print(f"shape: {summary['n_rows']} x {summary['n_cols']} (ok={summary['shape_ok']})")
     print("columns:")
@@ -216,11 +195,7 @@ def main() -> int:
     )
     print()
     print("Yearly User/Non-user counts (CL0-CL2 vs CL3-CL6)")
-    display = counts.copy()
-    display["prop_nonuser"] = display["prop_nonuser"].map(lambda x: f"{100 * x:6.2f}%")
-    display["prop_user"] = display["prop_user"].map(lambda x: f"{100 * x:6.2f}%")
-    print(display.to_string(index=False))
-    print()
+    print(counts.to_string(index=False, formatters={"user_fraction": "{:.2%}".format}))
     if summary["notes"]:
         print("Notes:")
         for note in summary["notes"]:

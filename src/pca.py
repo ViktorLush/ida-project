@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 from src.config import load_config
 from src.data import INPUT_COLS
 from src.preprocessing import make_preprocessor, analysis_frame
-from src.eda import TABLES, save_figure
+from src.extension_config import TABLES
 
 
 def dimension_criteria(eigenvalues, condition_constant=10.0):
@@ -79,15 +79,19 @@ def run_pca(frame):
                    condition_convention="lambda_1/lambda_k <= 10; positive eigenvalues only",
                    broken_stick_convention="retain leading consecutive fractions >= expectation; stop at first <")
     (TABLES / "pca_summary.json").write_text(json.dumps(summary,indent=2)+'\n')
+    return table, summary
+
+
+def scree_figure(table):
+    """Plot the saved target-free eigenvalues and variance fractions."""
     fig, axes = plt.subplots(1,2,figsize=(12,4.5))
-    axes[0].plot(table.component, eigenvalues, "o-", label="Eigenvalue")
+    axes[0].plot(table.component, table.eigenvalue, "o-", label="Eigenvalue")
     axes[0].axhline(1,linestyle="--",color="#9d4b44",label="Kaiser > 1")
     axes[0].set(xlabel="Principal component",ylabel="Correlation eigenvalue")
     axes[0].legend()
-    axes[1].plot(table.component, ratios,"o-",label="Observed variance fraction")
-    axes[1].plot(table.component, broken,"--",label="Broken Stick expectation")
+    axes[1].plot(table.component, table.explained_fraction,"o-",label="Observed variance fraction")
+    axes[1].plot(table.component, table.broken_stick_fraction,"--",label="Broken Stick expectation")
     axes[1].set(xlabel="Principal component",ylabel="Fraction of total variance")
     axes[1].legend()
     fig.tight_layout()
-    save_figure(fig,"pca_scree")
-    return table, summary
+    return fig

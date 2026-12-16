@@ -1,0 +1,453 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb,booktabs,array,graphicx,ragged2e}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[russian]{babel}
+\usetheme{Madrid}
+\usefonttheme{serif}
+\usefonttheme{professionalfonts}
+\setmainfont{Times New Roman}[
+  Path=/System/Library/Fonts/Supplemental/,
+  Extension=.ttf,
+  UprightFont=Times New Roman,
+  BoldFont=Times New Roman Bold,
+  ItalicFont=Times New Roman Italic,
+  BoldItalicFont=Times New Roman Bold Italic]
+\setsansfont{Times New Roman}[
+  Path=/System/Library/Fonts/Supplemental/,
+  Extension=.ttf,
+  UprightFont=Times New Roman,
+  BoldFont=Times New Roman Bold,
+  ItalicFont=Times New Roman Italic,
+  BoldItalicFont=Times New Roman Bold Italic]
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=black,bg=white}
+\setbeamertemplate{title page}[default][colsep=-4bp,rounded=true,shadow=false]
+
+\title[Кокаин за год]{Употребление кокаина за год}
+\subtitle{Классификация самоотчётов в онлайн-опросе}
+\author[Проект IDA]{Итоговый проект IDA}
+\date[Декабрь 2026]{Декабрь 2026}
+
+\setbeamertemplate{footline}{%
+  \hbox{%
+  \begin{beamercolorbox}[wd=.42\paperwidth,ht=2.5ex,dp=1.125ex,leftskip=.3cm plus1fill,rightskip=.3cm]{author in head/foot}
+    \usebeamerfont{author in head/foot}\insertshortauthor
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.28\paperwidth,ht=2.5ex,dp=1.125ex,center]{title in head/foot}
+    \usebeamerfont{title in head/foot}\insertshorttitle
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.30\paperwidth,ht=2.5ex,dp=1.125ex,leftskip=.3cm,rightskip=.3cm plus1fil]{date in head/foot}
+    \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{2em}\insertframenumber/\inserttotalframenumber
+  \end{beamercolorbox}}%
+  \vskip0pt}
+
+\newlength{\tablecontentwidth}
+\newcommand{\slidecaption}[1]{\par\vspace{2mm}\parbox{.94\textwidth}{\centering #1}\par}
+\newcommand{\chart}[1]{%
+  {\centering\includegraphics[width=.94\linewidth,height=.67\textheight,keepaspectratio]{figures_ru/#1.pdf}\par}}
+
+\newcommand{\landmarknote}{}
+\AtBeginSection[]{
+  \begin{frame}
+    \centering
+    {\LARGE\insertsectionhead\par}
+    \vspace{4mm}
+    {\landmarknote\par}
+  \end{frame}
+}
+\newcommand{\partslide}[2]{%
+  \renewcommand{\landmarknote}{#2}%
+  \section{#1}%
+}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Цель проекта}
+  \begin{block}{Можно ли по 12 ответам анкеты отличить употреблявших кокаин за год?}
+    \begin{itemize}
+      \item Исход: столбец \texttt{Coke}. Употреблявшие --- CL3--CL6. Остальные --- CL0--CL2.
+      \item Входы: пять демографических признаков и семь психологических шкал.
+      \item Задача: найти связи, которые стоит проверить в новом опросе.
+    \end{itemize}
+  \end{block}
+  \medskip
+  Метки --- это самоотчёты. Это не диагноз и не причина.
+\end{frame}
+
+\partslide{Данные}{Выборка, столбцы, закономерности и ограничения}
+
+\begin{frame}{Опрос и годовые метки}
+  \begin{itemize}
+    \item \textbf{1\,885 респондентов} онлайн-опроса 2011--2012 годов.
+    \item \texttt{Coke} записывает, как давно человек сообщил об употреблении кокаина.
+    \item В опубликованной таблице нет пропусков.
+  \end{itemize}
+  \medskip
+  \begin{center}
+  \begin{tabular}{@{}llr@{}}
+    \toprule
+    Класс & Что сообщили & Респонденты \\
+    \midrule
+    Употреблявшие (CL3--CL6) & За последние 12 месяцев & 417 (22.12\%) \\
+    Остальные (CL0--CL2) & Не за последние 12 месяцев & 1\,468 (77.88\%) \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Двенадцать признаков}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.43\textwidth}
+      \textbf{Демография}
+      \begin{itemize}
+        \item Возраст
+        \item Пол
+        \item Образование
+        \item Страна
+        \item Этничность
+      \end{itemize}
+    \end{column}
+    \begin{column}{.55\textwidth}
+      \textbf{Психологические шкалы}
+      \begin{itemize}
+        \item Nscore (нейротизм)
+        \item Escore (экстраверсия)
+        \item Oscore (открытость)
+        \item Ascore (доброжелательность)
+        \item Cscore (добросовестность)
+        \item Импульсивность
+        \item SS (поиск ощущений)
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \medskip
+  ID и ответы про другие вещества не входят в модель. Semeron --- вымышленная проверка качества.
+\end{frame}
+
+\begin{frame}{Доля употребления по возрасту}
+  \chart{age_rates}
+  \centering\slidecaption{18--24: 35.1\% употреблявших (643 человека). Усы --- 95\% интервалы Уилсона.}
+\end{frame}
+
+\begin{frame}{Доля употребления по странам}
+  \chart{country_rates}
+  \centering\slidecaption{США: 35.4\% (557). Великобритания: 12.6\% (1\,044). В скобках --- размер группы.}
+\end{frame}
+
+\begin{frame}{Связи помимо возраста и страны}
+  \begin{center}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Признак & Наблюдаемая связь \\
+    \midrule
+    Пол & 28.7\% мужчин и 15.5\% женщин сообщили об употреблении \\
+    Поиск ощущений & Выше у употреблявших (ранговая бисериация \(+0.423\)) \\
+    Импульсивность & Выше у употреблявших (\(+0.310\)) \\
+    Добросовестность & Ниже у употреблявших (\(-0.246\)) \\
+    \bottomrule
+  \end{tabular}
+  \slidecaption{Проценты --- доли в выборке. Эффекты шкал сравнивают ранги двух классов.}
+  \end{center}
+\end{frame}
+
+\partslide{Модели}{Каждое семейство, затем веса классов и разбиение}
+
+\begin{frame}{Константный ориентир}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.52\textwidth}
+      \[
+      \hat y(x)=0
+      \]
+      Для любого респондента ответ один: не употреблявшие. Это более частый класс в каждом обучающем фолде. Признаки не используются.
+    \end{column}
+    \begin{column}{.46\textwidth}
+      \centering
+      \begin{tikzpicture}[box/.style={draw, rounded corners=2pt, align=center, inner sep=4pt}, arr/.style={-{Stealth}}]
+        \node[box] (x) {любой $x$};
+        \node[box, below=8mm of x] (y) {$\hat y=0$};
+        \draw[arr] (x) -- (y);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Логистическая регрессия с L2}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \[
+      p=\sigma(w^{\top}x+b),\quad
+      \sigma(z)=\frac{1}{1+e^{-z}}
+      \]
+      \[
+      \hat y=1,\ \text{если}\ p\ge 0.5
+      \]
+      Веса $w$ складывают вклады признаков. Штраф L2 уменьшает большие $w$. Перебор alpha: 100, 10, 1, 0.1. Порог 0.5 --- только у этой модели и у леса.
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}[box/.style={draw, rounded corners=2pt, align=center, inner sep=3pt}, arr/.style={-{Stealth}}]
+        \node[box] (x) {$x$};
+        \node[box, right=4mm of x] (s) {$w^{\top}x{+}b$};
+        \node[box, right=4mm of s] (g) {$\sigma$};
+        \node[box, below=6mm of g] (p) {$p$};
+        \draw[arr] (x) -- (s);
+        \draw[arr] (s) -- (g);
+        \draw[arr] (g) -- (p);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Метод опорных векторов с ядром RBF}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.58\textwidth}
+      \[
+      K(x,x')=\exp(-\gamma\|x-x'\|^{2})
+      \]
+      \[
+      f(x)=\sum_{i}\alpha_{i} y_{i} K(x,x_{i})+b
+      \]
+      \[
+      \hat y=1,\ \text{если}\ f(x)\ge 0
+      \]
+      $y_i\in\{-1,+1\}$, класс $+1$ --- употреблявшие. $f(x)$ --- не вероятность, поэтому порог равен 0, а не 0.5. Перебор: $C\in\{0.1,1,10\}$, $\gamma\in\{\mathrm{scale},0.03,0.1\}$.
+    \end{column}
+    \begin{column}{.40\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.95]
+        \draw[teal] (0,0) ellipse (0.85 and 0.55);
+        \draw[teal] (2.1,0.15) ellipse (0.7 and 0.45);
+        \draw[orange, thick] plot[smooth] coordinates {(1.05,-0.9) (1.15,0) (0.95,0.9)};
+        \node at (0,-0.95) {$-1$};
+        \node at (2.1,-0.75) {$+1$};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Случайный лес}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \[
+      \hat p(x)=\frac{1}{200}\sum_{t=1}^{200} h_{t}(x)
+      \]
+      \[
+      \hat y=1,\ \text{если}\ \hat p(x)\ge 0.5
+      \]
+      $h_t(x)\in\{0,1\}$ --- голос дерева $t$. Деревья могут сочетать признаки. Перебор: глубина 4 или без ограничения, лист 2 или 10, доля признаков 0.5 или 1.
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \centering
+      \begin{tikzpicture}[box/.style={draw, rounded corners=2pt, align=center, inner sep=3pt, minimum width=14mm}, arr/.style={-{Stealth}}]
+        \node[box] (a) {дер. 1};
+        \node[box, right=3mm of a] (b) {дер. 2};
+        \node[box, right=3mm of b] (c) {дер. 3};
+        \node[box, below=7mm of b] (p) {$\hat p$};
+        \draw[arr] (a) -- (p);
+        \draw[arr] (b) -- (p);
+        \draw[arr] (c) -- (p);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Веса классов}
+  После четырёх семейств те же модели обучались ещё раз с весами.
+  \[
+  w_{c}=\frac{n}{2n_{c}}
+  \]
+  $n$ --- размер обучения, $n_c$ --- число людей класса $c$. Употреблявших меньше, поэтому их вес больше. Сетка настроек та же. Порог модели не сдвигается: 0.5 у логистической и леса, 0 у SVC.
+\end{frame}
+
+\begin{frame}{Обучение и отложенные фолды}
+  \centering
+  \begin{tikzpicture}[box/.style={draw, rounded corners=2pt, align=center, inner sep=4pt}, arr/.style={-{Stealth}, thick}]
+    \node[box] (a) {1\,885};
+    \node[box, right=7mm of a] (b) {5 внешних\\фолдов};
+    \node[box, right=7mm of b] (c) {обучение 1\,508\\3 внутренних фолда};
+    \node[box, right=7mm of c] (d) {проверка\\377};
+    \draw[arr] (a) -- (b);
+    \draw[arr] (b) -- (c);
+    \draw[arr] (c) -- (d);
+  \end{tikzpicture}
+  \medskip
+  \begin{itemize}
+    \item Масштаб шкал, индикаторы и подбор настроек считаются только на обучении.
+    \item Внешний seed 42, внутренний seed 43. Каждый респондент попадает в проверку один раз.
+    \item Отдельное правило подбирает порог по внутренним оценкам обучения. Метки проверки для этого не используются.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Сбалансированная точность}
+  \[
+  r_{U}=\frac{TP}{TP+FN},\qquad
+  r_{N}=\frac{TN}{TN+FP},\qquad
+  \mathrm{BA}=\frac{r_{U}+r_{N}}{2}
+  \]
+  \begin{itemize}
+    \item $TP$ и $FN$: верно найденные и пропущенные употреблявшие.
+    \item $TN$ и $FP$: верно оставленные и ложно отмеченные остальные.
+    \item Обычная точность $(TP+TN)/n$. У константы она около 78\%, а $r_U=0$, $r_N=1$, поэтому BA равна 0.50.
+  \end{itemize}
+\end{frame}
+
+\partslide{Эксперименты и результаты}{Одни и те же фолды во всех сравнениях}
+
+\begin{frame}{Четыре семейства при пороге по умолчанию}
+  \input{tables_ru/model_comparison}
+  \slidecaption{Средняя BA и SD --- по пяти внешним фолдам. Полнота объединяет отложенные ответы.}
+\end{frame}
+
+\begin{frame}{Вероятности логистической модели}
+  \chart{logistic_scores}
+  \centering\slidecaption{Сохранённые модели с порогом по умолчанию. Пунктир: 0.5. Бирюзовые линии: пять порогов по обучению, от 0.173 до 0.226.}
+\end{frame}
+
+\begin{frame}{Два правила, выбранные только на обучении}
+  \begin{itemize}
+    \item \textbf{Порог по обучению.} Модель та же. Порог сдвигается по внутренним отложенным оценкам внешнего обучающего фолда.
+    \item \textbf{Веса классов.} Та же сетка переобучается с весом $n/(2n_c)$. Порог модели остаётся прежним.
+  \end{itemize}
+  \medskip
+  Метки внешнего теста для выбора правила не используются.
+\end{frame}
+
+\begin{frame}{Сравнение выбранных правил}
+  \input{tables_ru/decision_comparison}
+  \slidecaption{Ориентир --- RBF SVC с порогом по умолчанию. Парный интервал против логистической со весами содержит нуль.}
+\end{frame}
+
+\begin{frame}{Матрица ошибок RBF SVC}
+  \chart{confusion_operating_point}
+  \centering\slidecaption{Счётчики по всем отложенным ответам. Со весами пропусков меньше, ложных отметок больше.}
+\end{frame}
+
+\begin{frame}{Проверка Великобритания и США}
+  \input{tables_ru/svc_transfer}
+  \slidecaption{Обучение в одной стране, без признака страны, одна проверка на другой. Это не среднее по пяти фолдам.}
+\end{frame}
+
+\partslide{Выводы}{Ответ на цель проекта}
+
+\begin{frame}{Что можно утверждать}
+  \begin{itemize}
+    \item 12 признаков связаны с самоотчётом об употреблении за год в этом опросе.
+    \item RBF SVC с порогом по умолчанию даёт среднюю BA 0.6103 и находит 33.6\% употреблявших.
+    \item RBF SVC со сбалансированными весами даёт 0.7068 и находит 77.0\%. Точность таких отметок --- 38.0\%.
+    \item Оценки Великобритания--США ниже, чем объединённый результат со весами.
+  \end{itemize}
+  \medskip
+  Эти модели могут подсказать, что мерить в новом опросе. Для отбора людей они не годятся.
+\end{frame}
+
+\appendix
+
+\begin{frame}{Правила для логистической модели и константы}
+  \input{tables_ru/decision_logistic}
+  \slidecaption{Средняя BA (SD) по внешним фолдам. Полнота объединяет отложенные ответы.}
+\end{frame}
+
+\begin{frame}{Правила для RBF SVC}
+  \input{tables_ru/decision_svm}
+  \slidecaption{Средняя BA (SD) по внешним фолдам. Полнота объединяет отложенные ответы.}
+\end{frame}
+
+\begin{frame}{Правила для случайного леса}
+  \input{tables_ru/decision_forest}
+  \slidecaption{Средняя BA (SD) по внешним фолдам. Полнота объединяет отложенные ответы.}
+\end{frame}
+
+\begin{frame}{Один исходный признак}
+  \chart{single_attributes}
+  \centering\slidecaption{Сильнее остальных по отдельности поиск ощущений: средняя BA 0.5358.}
+\end{frame}
+
+\begin{frame}{Группы входов логистической модели}
+  \input{tables_ru/feature_groups}
+  \slidecaption{Полный набор выше, чем только демография или только психологические шкалы.}
+\end{frame}
+
+\begin{frame}{Перестановочная важность RBF SVC}
+  \chart{importance}
+  \centering\slidecaption{Наибольшее падение дали возраст, страна и импульсивность.}
+\end{frame}
+
+\begin{frame}{Пороги PCA}
+  \[
+  r_j=\frac{\lambda_j}{\sum_{i=1}^{m}\lambda_i},\qquad
+  b_j=\frac{1}{m}\sum_{i=j}^{m}\frac{1}{i}.
+  \]
+  \begin{itemize}
+    \item $i,j$ нумеруют компоненты. $m$ --- число активных столбцов.
+    \item $\lambda_j$ --- собственное число $j$ по убыванию.
+    \item $r_j$ --- доля дисперсии. $b_j$ --- ожидание сломанной палки.
+    \item Кайзер оставляет $r_j>1/m$. Сломанная палка --- начальные члены с $r_j\ge b_j$.
+    \item Число обусловленности оставляет $\lambda_j\ge \lambda_1/10$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{PCA, оценённая внутри фолда}
+  \input{tables_ru/pca_comparison}
+  \slidecaption{Контроль без PCA только масштабирует столбцы. Все преобразования учатся на обучении.}
+\end{frame}
+
+\begin{frame}{Кривая обучения RBF SVC}
+  \chart{learning_svm}
+  \centering\slidecaption{Заливка --- разброс по отложенным фолдам.}
+\end{frame}
+
+\begin{frame}{Кривая обучения логистической модели}
+  \chart{learning_logistic}
+  \centering\slidecaption{Внешние проверки те же, обучающая выборка растёт.}
+\end{frame}
+
+\begin{frame}{Кривая обучения случайного леса}
+  \chart{learning_forest}
+  \centering\slidecaption{Для каждого размера обучения свой внутренний подбор.}
+\end{frame}
+
+\begin{frame}{Перенос со сбалансированными весами}
+  \input{tables_ru/balanced_weight_transfer}
+  \slidecaption{Парная разница считается на тех же респондентах страны назначения.}
+\end{frame}
+
+\begin{frame}{Перенос с порогом, выбранным в стране обучения}
+  \input{tables_ru/threshold_transfer}
+  \slidecaption{Порог берётся по внутренним оценкам страны обучения.}
+\end{frame}
+
+\begin{frame}{Контроль с сырыми шкалами}
+  \input{tables_ru/raw_score_transfer}
+  \slidecaption{Масштаб сырых психологических шкал учится в стране обучения.}
+\end{frame}
+
+\begin{frame}{Чувствительность к Semeron}
+  \input{tables_ru/semeron_sensitivity}
+  \slidecaption{Исключение восьми респондентов меняет и выборку, и стратифицированные фолды.}
+\end{frame}
+
+\begin{frame}{Какие настройки перебирались}
+  \begin{itemize}
+    \item У логистической L2 значения alpha: 100, 10, 1 и 0.1.
+    \item У RBF SVC значения $C$: 0.1, 1 и 10; gamma: scale, 0.03 и 0.1.
+    \item У случайного леса 200 деревьев, глубина 4 или без ограничения.
+    \item Минимальный лист: 2 и 10. Доля признаков: 0.5 и 1.0.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Данные и источники курса}
+  \begin{itemize}
+    \item Fehrman, Egan and Mirkes (2019), \emph{Drug consumption, collected online in 2011--2012}. University of Leicester. CC BY 4.0.
+    \item \href{https://doi.org/10.25392/leicester.data.c.4337687.v1}{DOI 10.25392/leicester.data.c.4337687.v1} и файл \texttt{DBDescription.pdf}.
+    \item Правила PCA --- лекция 4--3, слайд 36.
+    \item Полные методы и проверенные таблицы --- в отчёте по Coke.
+  \end{itemize}
+\end{frame}
+
+\end{document}

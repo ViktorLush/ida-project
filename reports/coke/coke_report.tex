@@ -20,11 +20,11 @@
 
 \Needspace{8\baselineskip}\section{Question and findings}
 
-Can the 12 demographic and psychological inputs distinguish respondents who report cocaine use in the last year? Coke is the source column for cocaine. Users report CL3--CL6 and Non-users report CL0--CL2. The outcome is a self-reported survey association. RBF SVC had the highest observed mean balanced accuracy (0.6103) and detected 33.6\% of Users in pooled held-out predictions. These results support exploratory work on survey measurement and show substantial errors in identifying Users.\par
+Can the 12 demographic and psychological inputs distinguish respondents who report cocaine use in the last year? Coke is the source column for cocaine. Users report CL3--CL6 and Non-users report CL0--CL2. The outcome is a self-reported survey association. RBF SVC had the highest observed mean balanced accuracy (0.6103) and detected 33.6\% of Users in pooled held-out predictions. Balanced-weight RBF SVC, retuned on the same grid, has the highest observed added mean (0.7068) and detects 77.0\% of Users. The paired interval does not separate it from the logistic train-chosen cut at 0.7042. User precision for the balanced-weight SVC is 38.0\%. These results support exploratory work on survey measurement and show substantial errors in identifying Users.\par
 
 \Needspace{8\baselineskip}\section{Data audit and preparation}
 
-The 2011--2012 online survey has 417 Users and 1,468 Non-users (22.12\% Users). Coke ranks 8 of 18 real substances by distance from equal classes. The target was requested directly. The audit verified published MD5 checksums, source category and score mappings, and agreement of all response labels between Original.csv and Quantified.csv. There are no missing values, duplicate IDs or duplicate input profiles. ID gaps and the documented education narrative discrepancy required no edits. The survey includes eight remaining endorsements of fictitious Semeron. Primary estimates retain these rows because endorsement alone does not establish which responses are invalid. The separate exclusion analysis checks sensitivity. A recency category per substance gives no dates or amounts for further deterministic consistency rules.\par
+The 2011--2012 online survey has 417 Users and 1,468 Non-users (22.12\% Users). The audit verified published MD5 checksums, source category and score mappings, and agreement of all response labels between Original.csv and Quantified.csv. There are no missing values, duplicate IDs or duplicate input profiles. ID gaps and the documented education narrative discrepancy required no edits. The survey includes eight remaining endorsements of fictitious Semeron. Primary estimates retain these rows because endorsement alone does not establish which responses are invalid. The separate exclusion analysis checks sensitivity. A recency category per substance gives no dates or amounts for further deterministic consistency rules.\par
 
 Age and Education use cumulative thresholds to preserve rank without treating the source codes as distances. Gender, Country and Ethnicity use one-hot indicators because their categories are nominal. Nscore, Escore, Oscore, Ascore, Cscore, Impulsivity and SS use training-fold scaling because their numerical scales affect penalties and distances. The model uses 36 encoded columns. ID and other substance responses are excluded to match the questionnaire prediction task. No imputation or engineered attributes are needed. The released psychological quantification used full-survey margins. A raw-score geographic control examines that measurement choice.\par
 
@@ -44,7 +44,7 @@ The 18--24 group has 35.1\% Users. Age and Country plots display raw sample prop
 
 \Needspace{8\baselineskip}\section{Descriptive dimensionality}
 
-The full-cohort descriptive PCA uses the same respondents and inputs as the earlier study, so its target-free eigenspectrum is shared. Centering and sample-SD scaling give unit marginal variance across all 36 encoded columns. This makes the criterion independent of the original units. Full one-hot groups induce three redundant directions. The first two components explain 22.32\% of encoded variance.\par
+Descriptive PCA uses the 12 predictors for the full Coke cohort without using outcome labels. Centering and sample-SD scaling give unit marginal variance across all 36 encoded columns. This makes the criterion independent of the original units. Full one-hot groups induce three redundant directions. The first two components explain 22.32\% of encoded variance.\par
 
 \[
         r_j=\frac{\lambda_j}{\sum_{i=1}^{m}\lambda_i},\qquad b_j=\frac{1}{m}\sum_{i=j}^{m}\frac{1}{i}.
@@ -61,7 +61,7 @@ Kaiser retains fractions strictly above the mean 1/m (15 components). Broken Sti
         \]
         $TP$ and $TN$ count correctly classified Users and Non-users, $FN$ counts missed Users, and $FP$ counts false User predictions.
 
-Balanced accuracy weights both classes equally. Ordinary accuracy would reward the majority label for 77.88\% of this sample even with zero User recall. Five shuffled stratified outer folds (seed 42) use 1,508 training and 377 held-out observations each. Three shuffled inner folds (seed 43) select by balanced accuracy. Competing variants share outer tests. Encoding, scaling, mutual information selection and PCA are fit inside the training pipeline. The default thresholds and original class weights are fixed. L2 logistic shrinkage helps stabilise rare indicators and correlated measurements (inverse penalty alpha 100, 10, 1 or 0.1). RBF SVC tests local nonlinear patterns (C of 0.1, 1 or 10 and gamma of scale, 0.03 or 0.1). A 200-tree forest tests interactions with depth 4 or unrestricted, leaf sizes 2 or 10, and feature fractions 0.5 or 1.0. Depth and leaf size constrain variance. A majority classifier anchors the comparison. The appendix records settings and outer scores.\par
+Balanced accuracy weights both classes equally. Ordinary accuracy would reward the majority label for 77.88\% of this sample even with zero User recall. Five shuffled stratified outer folds (seed 42) use 1,508 training and 377 held-out observations each. Three shuffled inner folds (seed 43) select by balanced accuracy. Competing variants share outer tests. Encoding, scaling, mutual information selection and PCA are fit inside the training pipeline. The default thresholds and original class weights are fixed. The decision-rule section varies the cut and the class weights on these same outer folds and does not replace the saved fits. L2 logistic shrinkage helps stabilise rare indicators and correlated measurements (inverse penalty alpha 100, 10, 1 or 0.1). RBF SVC tests local nonlinear patterns (C of 0.1, 1 or 10 and gamma of scale, 0.03 or 0.1). A 200-tree forest tests interactions with depth 4 or unrestricted, leaf sizes 2 or 10, and feature fractions 0.5 or 1.0. Depth and leaf size constrain variance. A majority classifier anchors the comparison. The appendix records settings and outer scores.\par
 
 \Needspace{8\baselineskip}\section{Single attributes and full classifiers}
 
@@ -73,14 +73,40 @@ The leading family produced 277 false Non-users and 169 false Users out of 1,885
 
 \begin{figure}[H]\centering
 \includegraphics[width=.94\linewidth,height=.58\textheight,keepaspectratio]{models.pdf}
-\caption{Shared nested evaluation. Error bars show the SD of five outer fold scores.}
+\caption{Predeclared families at the default cut. Error bars show the SD of five outer fold scores.}
 \end{figure}
+
+\Needspace{8\baselineskip}\section{Decision cut and class weights}
+
+The predeclared families label a respondent as a User only at the estimator default. For logistic regression and the forest that cut is probability 0.5. For the RBF SVC it is a decision score of at least zero. Held-out probabilities from the saved logistic fits are below 0.5 for 89.8\% of respondents and for 76.3\% of Users. The median held-out probability is 0.366 for Users and 0.129 for Non-users, so the default cut sits above both medians. The train-chosen cut keeps those saved hyperparameters and moves the cut to maximise the mean inner-fold balanced accuracy on out-of-fold scores in the outer training fold. Ties use the cut closest to the default, then the higher cut. Balanced weights refit the same grids with class weights inversely proportional to the training-fold class counts and keep the default cut. A third rule does both. Outer-test labels are not used. The majority baseline and the saved default-cut predictions stay in the comparison.\par
+
+\input{tables/decision_comparison}
+
+Balanced-weight RBF SVC reaches 0.7068 (0.0207). Its paired difference versus the default-cut SVC is +0.0965 [0.0669, 0.1235]. The logistic train-chosen cut reaches 0.7042 (0.0200) and balanced-weight logistic reaches 0.7048 (0.0242). Paired differences for balanced-weight SVC minus those logistic rules are +0.0026 [-0.0161, 0.0212] and +0.0020 [-0.0110, 0.0159]. Both intervals include zero, so the highest observed mean is not a separated winner. Every saved logistic fold had kept alpha 0.1, and the five train-chosen probability cuts run from 0.173 to 0.226. Their mean out-of-fold selection score is 0.7080. Moving only the SVC cut reaches 0.6528; the paired gap from that rule to balanced-weight SVC excludes zero. Applying both changes does not raise the means further (SVC 0.7023, logistic 0.7046, forest 0.7007).\par
+
+\begin{figure}[H]\centering
+\includegraphics[width=.94\linewidth,height=.58\textheight,keepaspectratio]{confusion_operating_point.pdf}
+\caption{Held-out predictions for the predeclared RBF SVC and for the same grid refit with balanced class weights. Counts are respondents. Row shares are class-wise recalls.}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=.94\linewidth,height=.58\textheight,keepaspectratio]{logistic_scores.pdf}
+\caption{Held-out probabilities from the saved default-cut logistic fits. Each class is drawn as a density. The dashed line is probability 0.5. The teal lines are the five train-chosen cuts.}
+\end{figure}
+
+The default-cut SVC missed 277 Users and flagged 169 Non-users. Balanced-weight SVC misses 96 Users and flags 523 Non-users. User recall moves from 33.6\% to 77.0\%, and Non-user recall from 88.5\% to 64.4\%. User precision is 38.0\%, above the 22.12\% sample share but still a minority of the flagged respondents. Every balanced-weight SVC fold selected C=0.1 (gamma 0.03, scale), whereas the default-cut folds had selected C=10.\par
+
+\Needspace{6\baselineskip}Every balanced-weight forest fold selected maximum depth four. The balanced-weight SVC training-minus-held-out gap is 0.0130, compared with 0.2771 for the default-cut SVC. These are associations with reported past-year use. They do not assign a diagnosis or a cause.\par
+
+\input{tables/balanced_weight_transfer}
+
+Retuning in the source country with balanced weights, and still dropping Country, gives a higher destination point estimate in every stored direction. The paired interval includes zero for Logistic trained in UK and tested in USA. UK-trained balanced-weight models have Non-user recall from 0.286 to 0.381 on the USA sample, so the gain is not a cautious screen. The highest destination BA is 0.6749 for RBF SVC trained in USA and tested in UK, below the pooled balanced-weight SVC mean of 0.7068. A train-chosen cut on the original unweighted transfer fits moves RBF SVC from USA to UK by -0.0350 and Logistic from USA to UK by +0.0801. The appendix table shows the other directions. Destination labels were not used to place either rule.\par
 
 \Needspace{8\baselineskip}\section{Feature groups and predictive importance}
 
 \input{tables/feature_groups}
 
-All 12 attributes has the highest observed logistic ablation mean (0.5867). Demographic-only BA is 0.5273 and psychological-only BA is 0.5409. Dropping Country changes the mean by -0.0102. The reduced model selects four attributes by mutual information inside each fit, using discrete demographic levels and continuous psychological scores. Refitted ablations measure substitution by remaining inputs. Fixed-model held-out permutation jointly shuffles each original attribute and its encoded columns. The leading family has its largest drops for Age, Country, Impulsivity. Correlated inputs and unrealistic combinations can affect permutation rankings.\par
+All 12 attributes has the highest observed logistic ablation mean (0.5867). Demographic-only BA is 0.5273 and psychological-only BA is 0.5409. Dropping Country changes the mean by -0.0102. The reduced model selects four attributes by mutual information inside each fit, using discrete demographic levels and continuous psychological scores. Refitted ablations measure substitution by remaining inputs. Fixed-model held-out permutation jointly shuffles each original attribute and its encoded columns. The default-cut RBF SVC has its largest drops for Age, Country, Impulsivity. Correlated inputs and unrealistic combinations can affect permutation rankings.\par
 
 \begin{figure}[H]\centering
 \includegraphics[width=.94\linewidth,height=.58\textheight,keepaspectratio]{importance.pdf}
@@ -112,7 +138,7 @@ Changes from the matched scaled control are Kaiser -0.0218, Broken Stick -0.0309
 
 \input{tables/raw_score_transfer}
 
-Within-country models drop the constant Country input and require at least 50 respondents and 15 of each class. Transfer fits and tunes exclusively in the source country and scores the whole destination. UK-to-USA logistic BA is 0.5736 against 0.5724 within USA. USA-to-UK logistic BA is 0.5743 against 0.5541 within UK. Both directions score below pooled logistic BA. The destination intervals condition on fixed predictions. Recruitment, source size and class support differ, so the comparisons combine model and sample effects. The raw questionnaire score control excludes full-survey quantification from the psychological predictors. UK and USA are same-survey geographic holdouts.\par
+Within-country models drop the constant Country input and require at least 50 respondents and 15 of each class. Transfer fits and tunes exclusively in the source country and scores the whole destination. UK-to-USA logistic BA is 0.5736 against 0.5724 within USA. USA-to-UK logistic BA is 0.5743 against 0.5541 within UK. Both directions score below pooled logistic BA. The destination intervals condition on fixed predictions. Recruitment, source size and class support differ, so the comparisons combine model and sample effects. The raw questionnaire score control excludes full-survey quantification from the psychological predictors. UK and USA are same-survey geographic holdouts. Balanced-weight geographic retuning is reported with the decision rules and does not replace the default-cut transfer table.\par
 
 \Needspace{8\baselineskip}\section{Statistical associations}
 
@@ -136,13 +162,13 @@ Exclusion leaves 1,877 respondents. Across the three families the largest absolu
 
 \Needspace{8\baselineskip}\section{Recommendation and scope}
 
-RBF SVC is the exploratory reference for Coke. Full-cohort refit settings are C=10.0, gamma=0.1. Its earlier outer mean BA is 0.6103 and its pooled User recall is 33.6\%. Both error rates and the geographic holdouts constrain potential use. Use this evidence to guide questionnaire research and future sampling. Independent recruitment would be needed to confirm predictive performance after the exploratory model choice. The data estimate reported past-year use and provide no clinical diagnosis or causal effect.\par
+RBF SVC is the reference among the predeclared default-cut families. Full-cohort refit settings are C=10.0, gamma=0.1. Its earlier outer mean BA is 0.6103 and its pooled User recall is 33.6\%. Both error rates and the geographic holdouts constrain potential use. Balanced class weights raise this family from 0.6103 to 0.7068, with pooled User recall 77.0\% and User precision 38.0\%. The paired interval versus the default-cut SVC is [0.0669, 0.1235]. Intervals versus balanced-weight logistic and the logistic train-chosen cut include zero. Source-only balanced-weight transfer remains below the pooled mean. Use this evidence to guide questionnaire research and future sampling. Independent recruitment would be needed to confirm predictive performance after the exploratory model choice. The data estimate reported past-year use and provide no clinical diagnosis or causal effect.\par
 
 \Needspace{8\baselineskip}\section{Sources and reproducibility}
 
 Fehrman, Egan and Mirkes (2019), Drug consumption, collected online in 2011--2012, University of Leicester, CC BY 4.0. \url{https://doi.org/10.25392/leicester.data.c.4337687.v1} . Raw code mappings use DBDescription.pdf. PCA rules use Lecture 4--3, slide 36, and PS05.\par
 
-Run scripts/run\_\allowbreak{}coke.py from the repository root, then scripts/export\_\allowbreak{}coke.py and scripts/build\_\allowbreak{}latex.py --profile coke --verify-packages. Settings use experiment.yaml and extensions.yaml with the target-specific coke.yaml override. Saved metrics, split IDs and verification are under outputs/tables/extensions/coke/. The verifier checked 48 nested experiments, 6 primary transfers and 2 raw-score controls. Model fits and raw data stay local.\par
+Run the Coke analysis, export and LaTeX build commands in the repository README. Settings use configs/experiment.yaml and configs/coke.yaml. The Coke output directory contains saved scores, split IDs and verification. The verifier checked 48 nested experiments, 6 primary transfers and 2 raw-score controls. scripts/run\_\allowbreak{}coke\_\allowbreak{}decisions.py writes the decision-rule results beside those files and does not replace them. Model fits and raw data stay local.\par
 
 \clearpage\appendix
 
@@ -151,12 +177,12 @@ Run scripts/run\_\allowbreak{}coke.py from the repository root, then scripts/exp
 \input{tables/demographic_rates}
 
 \begin{figure}[H]\centering
-\includegraphics[width=.94\linewidth,height=.58\textheight,keepaspectratio]{eda_score_distributions.png}
+\includegraphics[width=.94\linewidth,height=.58\textheight,keepaspectratio]{eda_score_distributions.pdf}
 \caption{Target-free distributions of the seven source-quantified psychological inputs.}
 \end{figure}
 
 \begin{figure}[H]\centering
-\includegraphics[width=.94\linewidth,height=.58\textheight,keepaspectratio]{pca_scree.png}
+\includegraphics[width=.94\linewidth,height=.58\textheight,keepaspectratio]{pca_scree.pdf}
 \caption{Descriptive spectrum for the standardized encoded inputs.}
 \end{figure}
 
@@ -179,5 +205,17 @@ Run scripts/run\_\allowbreak{}coke.py from the repository root, then scripts/exp
 \input{tables/paired_comparisons}
 
 Paired intervals resample within class conditional on the fixed out-of-fold predictions. Fold mean changes and pooled changes are distinct. Retraining and recruitment uncertainty are outside these intervals.\par
+
+\Needspace{8\baselineskip}\subsection{Decision rules}
+
+\input{tables/decision_fold_cuts}
+
+\input{tables/decision_paired_intervals}
+
+\input{tables/decision_rule_contrasts}
+
+\input{tables/threshold_transfer}
+
+Paired intervals resample respondents within class conditional on the fixed predictions. They do not include refitting or a new survey. OOF selection BA is the mean inner-fold score of the chosen cut. Outer BA is the held-out fold score.\par
 
 \end{document}

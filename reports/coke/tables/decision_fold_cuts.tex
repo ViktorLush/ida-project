@@ -1,0 +1,46 @@
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\setlength{\tablecontentwidth}{\dimexpr\linewidth-10\tabcolsep\relax}
+\fontsize{9.5}{12}\selectfont
+\begin{longtable}{@{}>{\RaggedRight\arraybackslash}p{0.16000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.24000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.10000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.16000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.17000\tablecontentwidth}>{\RaggedRight\arraybackslash}p{0.17000\tablecontentwidth}@{}}
+\caption{Decision fold cuts}\\
+\toprule
+\textbf{Family} & \textbf{Rule} & \textbf{Fold} & \textbf{Cut} & \textbf{Outer BA} & \textbf{OOF selection BA} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Family} & \textbf{Rule} & \textbf{Fold} & \textbf{Cut} & \textbf{Outer BA} & \textbf{OOF selection BA} \\
+\midrule\endhead
+\bottomrule\endfoot
+\bottomrule\endlastfoot
+Random forest & Balanced + chosen cut & 1 & 0.5018 & 0.6751 & 0.7103 \\
+Random forest & Balanced + chosen cut & 2 & 0.4616 & 0.6961 & 0.7097 \\
+Random forest & Balanced + chosen cut & 3 & 0.4946 & 0.7130 & 0.7175 \\
+Random forest & Balanced + chosen cut & 4 & 0.5162 & 0.7256 & 0.6993 \\
+Random forest & Balanced + chosen cut & 5 & 0.5637 & 0.6935 & 0.7097 \\
+Random forest & Train-chosen cut & 1 & 0.1902 & 0.6626 & 0.7143 \\
+Random forest & Train-chosen cut & 2 & 0.2162 & 0.7011 & 0.7006 \\
+Random forest & Train-chosen cut & 3 & 0.1661 & 0.6932 & 0.7013 \\
+Random forest & Train-chosen cut & 4 & 0.2603 & 0.7427 & 0.6868 \\
+Random forest & Train-chosen cut & 5 & 0.2290 & 0.7044 & 0.7039 \\
+Logistic & Balanced + chosen cut & 1 & 0.4815 & 0.6812 & 0.7146 \\
+Logistic & Balanced + chosen cut & 2 & 0.4338 & 0.7097 & 0.7172 \\
+Logistic & Balanced + chosen cut & 3 & 0.4855 & 0.7036 & 0.7171 \\
+Logistic & Balanced + chosen cut & 4 & 0.4790 & 0.7452 & 0.7107 \\
+Logistic & Balanced + chosen cut & 5 & 0.5130 & 0.6832 & 0.7221 \\
+Logistic & Train-chosen cut & 1 & 0.1949 & 0.6975 & 0.7059 \\
+Logistic & Train-chosen cut & 2 & 0.2091 & 0.6991 & 0.7103 \\
+Logistic & Train-chosen cut & 3 & 0.1726 & 0.7056 & 0.7057 \\
+Logistic & Train-chosen cut & 4 & 0.1958 & 0.7366 & 0.6990 \\
+Logistic & Train-chosen cut & 5 & 0.2260 & 0.6824 & 0.7194 \\
+RBF SVC & Balanced + chosen cut & 1 & -0.1791 & 0.6705 & 0.7166 \\
+RBF SVC & Balanced + chosen cut & 2 & 0.1689 & 0.7135 & 0.7101 \\
+RBF SVC & Balanced + chosen cut & 3 & 0.1348 & 0.7060 & 0.7166 \\
+RBF SVC & Balanced + chosen cut & 4 & 0.1441 & 0.7350 & 0.7046 \\
+RBF SVC & Balanced + chosen cut & 5 & 0.2555 & 0.6866 & 0.7139 \\
+RBF SVC & Train-chosen cut & 1 & -0.7183 & 0.6199 & 0.6801 \\
+RBF SVC & Train-chosen cut & 2 & -0.7594 & 0.6365 & 0.6367 \\
+RBF SVC & Train-chosen cut & 3 & -0.6659 & 0.6703 & 0.6524 \\
+RBF SVC & Train-chosen cut & 4 & -0.8830 & 0.6711 & 0.6373 \\
+RBF SVC & Train-chosen cut & 5 & -0.4696 & 0.6663 & 0.6544 \\
+\end{longtable}
+\endgroup
